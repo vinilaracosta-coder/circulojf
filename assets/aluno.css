@@ -143,3 +143,4 @@ label.inline select{width:auto}
 @media (max-width:1180px){.nav a.nav-aluno{margin:10px 0 0;text-align:center;border-bottom:1px solid var(--accent)}}
 .demo-atalhos .btn{width:auto}
 .mod button:disabled .marrow{visibility:hidden}
+.ver-turma{font-size:14px}.ver-turma select{padding:9px 10px;font-size:14px}

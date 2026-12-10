@@ -203,13 +203,23 @@
   }
   var ROTULO = { andamento: 'Em andamento', concluido: 'Concluído', embreve: 'Em breve' };
 
+  function turmaVista() {
+    if (PERFIL.papel !== 'coordenacao') return PERFIL.turma_id;
+    var q = new URLSearchParams(location.search).get('turma');
+    return TURMAS.some(function (t) { return t.id === q; }) ? q : PERFIL.turma_id;
+  }
+  function seletorCoord() {
+    if (PERFIL.papel !== 'coordenacao') return '';
+    var atual = turmaVista();
+    return '<label class="inline ver-turma">Ver como <select id="ver-turma">' + TURMAS.map(function (t) { return '<option value="' + t.id + '"' + (t.id === atual ? ' selected' : '') + '>' + esc(t.nome) + '</option>'; }).join('') + '</select></label>';
+  }
   function cabecalho(sub) {
-    return banner() + '<div class="area-top"><div><p class="eyebrow">Área do aluno · ' + esc(nomeTurma(PERFIL.turma_id)) + '</p><h1>' + esc(sub || ('Olá, ' + PERFIL.nome.split(' ')[0])) + '</h1></div><div class="area-acoes">' + (PERFIL.papel === 'coordenacao' ? '<a class="btn ghost" href="coordenacao.html">Painel da coordenação</a>' : '') + '<button class="btn ghost" data-acao="sair">Sair</button></div></div>';
+    return banner() + '<div class="area-top"><div><p class="eyebrow">Área do aluno · ' + esc(nomeTurma(turmaVista())) + '</p><h1>' + esc(sub || ('Olá, ' + PERFIL.nome.split(' ')[0])) + '</h1></div><div class="area-acoes">' + seletorCoord() + (PERFIL.papel === 'coordenacao' ? '<a class="btn ghost" href="coordenacao.html?turma=' + turmaVista() + '">Painel da coordenação</a>' : '') + '<button class="btn ghost" data-acao="sair">Sair</button></div></div>';
   }
   function nomeTurma(id) { var t = TURMAS.filter(function (x) { return x.id === id; })[0]; return t ? t.nome : ''; }
 
   function painelAluno(turmaId) {
-    turmaId = turmaId || PERFIL.turma_id;
+    turmaId = turmaId || turmaVista();
     root.innerHTML = '<p class="carregando">Carregando…</p>';
     API.modulos(turmaId).then(function (ms) {
       var hoje = hojeISO(), prox = [], atual = null;
@@ -220,8 +230,8 @@
         '<div class="area-grid"><section class="proximo">' + (p
           ? '<p class="eyebrow">Próximo encontro</p><div class="prox-data"><span class="dia">' + dataBR(p.e.data).d + '</span><span class="mes">' + dataBR(p.e.data).m + '</span></div><h2>' + esc(p.e.tema || 'Encontro') + '</h2><p class="muted">Módulo ' + p.m.numero + ' · quarta-feira, 19h às 22h</p>' + (p.e.leitura ? '<p class="leitura"><span>Leitura</span>' + esc(p.e.leitura) + '</p>' : '') + '<button class="btn" data-mod="' + p.m.id + '">Abrir o módulo ' + p.m.numero + ' →</button>'
           : '<p class="eyebrow">Próximo encontro</p><h2>Sem encontros agendados</h2><p class="muted">O cronograma aparecerá aqui assim que a coordenação publicar.</p>') +
-        '</section><section><p class="eyebrow">Módulos da sua turma</p><ol class="mods">' + ms.map(function (m) {
-          return '<li class="mod ' + m.sit + '"><button data-mod="' + m.id + '"' + (m.sit === 'embreve' && !m.encontros.length && !m.textos.length ? ' disabled' : '') + '><span class="mnum">' + String(m.numero).padStart(2, '0') + '</span><span class="mtit">' + esc(m.titulo) + '<small>' + ROTULO[m.sit] + (m.encontros.length ? ' · ' + m.encontros.length + (m.encontros.length === 1 ? ' encontro' : ' encontros') : '') + (m.textos.length ? ' · ' + m.textos.length + (m.textos.length === 1 ? ' texto' : ' textos') : '') + '</small></span><span class="marrow" aria-hidden="true">→</span></button></li>';
+        '</section><section><p class="eyebrow">' + (PERFIL.papel === 'coordenacao' ? 'Módulos da ' + esc(nomeTurma(turmaVista())) : 'Módulos da sua turma') + '</p><ol class="mods">' + ms.map(function (m) {
+          return '<li class="mod ' + m.sit + '"><button data-mod="' + m.id + '"' + (m.sit === 'embreve' && !m.encontros.length && !m.textos.length ? ' disabled' : '') + '><span class="mnum">' + String(m.numero).padStart(2, '0') + '</span><span class="mtit">' + esc(m.titulo) + '<small>' + ROTULO[m.sit] + (m.encontros.length ? ' · ' + m.encontros.length + (m.encontros.length === 1 ? ' encontro' : ' encontros') : '') + (m.textos.length ? ' · ' + m.textos.length + (m.textos.length === 1 ? ' texto' : ' textos') : '') + (m.playlist ? ' · vídeos' : '') + '</small></span><span class="marrow" aria-hidden="true">→</span></button></li>';
         }).join('') + '</ol></section></div>';
       $$('[data-mod]', root).forEach(function (b) { b.onclick = function () { location.hash = 'modulo/' + b.getAttribute('data-mod'); }; });
       ligarComuns(); window.__MS = ms;
@@ -231,25 +241,26 @@
   function telaModulo(id) {
     var abrir = function (ms) {
       var m = ms.filter(function (x) { return x.id === id; })[0]; if (!m) { location.hash = ''; return; }
-      var hoje = hojeISO(), pid = playlistId(m.playlist);
+      var hoje = hojeISO(), pid = playlistId(m.playlist), aba = m.encontros.length ? 'crono' : pid ? 'videos' : m.textos.length ? 'textos' : 'crono';
       var video = !pid ? '<div class="video-ph"><p>A playlist deste módulo ainda não foi publicada.</p></div>'
         : DEMO ? '<div class="video-ph"><p><b>Playlist do módulo</b><br>No site real, os vídeos da playlist não listada aparecem aqui, em sequência.</p></div>'
         : '<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(pid) + '" title="Vídeos do módulo ' + m.numero + '" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
       root.innerHTML = cabecalho('Módulo ' + m.numero) +
         '<p><button class="linkish voltar" data-acao="voltar">← Todos os módulos</button></p><h2 class="mod-titulo">' + esc(m.titulo) + '</h2>' + (m.descricao ? '<p class="muted">' + esc(m.descricao) + '</p>' : '') +
-        '<nav class="mod-tabs" role="tablist"><button role="tab" aria-selected="true" data-t="crono">Cronograma</button><button role="tab" aria-selected="false" data-t="textos">Textos <span class="n">' + m.textos.length + '</span></button><button role="tab" aria-selected="false" data-t="videos">Vídeos</button></nav>' +
-        '<div class="mod-panel" data-p="crono">' + (m.encontros.length ? '<ol class="crono">' + m.encontros.map(function (e, i) { var d = dataBR(e.data), cls = e.data < hoje ? 'passado' : (e.data === hoje ? 'hoje' : ''); return '<li class="' + cls + '"><div class="cdata"><b>' + d.d + '</b>' + d.m + '</div><div><p class="ctema"><span class="muted">Encontro ' + (i + 1) + ' · </span>' + esc(e.tema || '') + '</p>' + (e.leitura ? '<p class="cleit">' + esc(e.leitura) + '</p>' : '') + '</div></li>'; }).join('') + '</ol>' : '<p class="muted">O cronograma deste módulo ainda não foi publicado.</p>') + '</div>' +
-        '<div class="mod-panel" data-p="textos" hidden>' + (m.textos.length ? '<ul class="textos">' + m.textos.map(function (t) { return '<li><button data-texto="' + t.id + '"><span class="ico" aria-hidden="true">PDF</span><span>' + esc(t.titulo) + '</span><span class="marrow" aria-hidden="true">↗</span></button></li>'; }).join('') + '</ul>' : '<p class="muted">Nenhum texto publicado ainda.</p>') + '</div>' +
-        '<div class="mod-panel" data-p="videos" hidden>' + video + '</div>';
+        '<nav class="mod-tabs" role="tablist"><button role="tab" aria-selected="' + (aba === 'crono') + '" data-t="crono">Cronograma</button><button role="tab" aria-selected="' + (aba === 'textos') + '" data-t="textos">Textos <span class="n">' + m.textos.length + '</span></button><button role="tab" aria-selected="' + (aba === 'videos') + '" data-t="videos">Vídeos' + (pid ? ' <span class="n">▶</span>' : '') + '</button></nav>' +
+        '<div class="mod-panel" data-p="crono"' + (aba === 'crono' ? '' : ' hidden') + '>' + (m.encontros.length ? '<ol class="crono">' + m.encontros.map(function (e, i) { var d = dataBR(e.data), cls = e.data < hoje ? 'passado' : (e.data === hoje ? 'hoje' : ''); return '<li class="' + cls + '"><div class="cdata"><b>' + d.d + '</b>' + d.m + '</div><div><p class="ctema"><span class="muted">Encontro ' + (i + 1) + ' · </span>' + esc(e.tema || '') + '</p>' + (e.leitura ? '<p class="cleit">' + esc(e.leitura) + '</p>' : '') + '</div></li>'; }).join('') + '</ol>' : '<p class="muted">O cronograma deste módulo ainda não foi publicado.</p>') + '</div>' +
+        '<div class="mod-panel" data-p="textos"' + (aba === 'textos' ? '' : ' hidden') + '>' + (m.textos.length ? '<ul class="textos">' + m.textos.map(function (t) { return '<li><button data-texto="' + t.id + '"><span class="ico" aria-hidden="true">PDF</span><span>' + esc(t.titulo) + '</span><span class="marrow" aria-hidden="true">↗</span></button></li>'; }).join('') + '</ul>' : '<p class="muted">Nenhum texto publicado ainda.</p>') + '</div>' +
+        '<div class="mod-panel" data-p="videos"' + (aba === 'videos' ? '' : ' hidden') + '>' + video + '</div>';
       $$('.mod-tabs [data-t]', root).forEach(function (b) { b.onclick = function () { $$('.mod-tabs [data-t]', root).forEach(function (x) { x.setAttribute('aria-selected', x === b); }); $$('.mod-panel', root).forEach(function (p) { p.hidden = p.getAttribute('data-p') !== b.getAttribute('data-t'); }); }; });
       $$('[data-texto]', root).forEach(function (b) { b.onclick = function () { API.abrirTexto(m.textos.filter(function (t) { return t.id === b.getAttribute('data-texto'); })[0]); }; });
       $('[data-acao=voltar]', root).onclick = function () { location.hash = ''; };
       ligarComuns(); window.scrollTo(0, 0);
     };
-    if (window.__MS) abrir(window.__MS); else API.modulos(PERFIL.turma_id).then(function (ms) { window.__MS = ms; abrir(ms); }).catch(erroGeral);
+    if (window.__MS) abrir(window.__MS); else API.modulos(turmaVista()).then(function (ms) { window.__MS = ms; abrir(ms); }).catch(erroGeral);
   }
 
   function ligarComuns() {
+    var vt = $('#ver-turma', root); if (vt) vt.onchange = function () { location.href = location.pathname + '?turma=' + vt.value; };
     var s = $('[data-acao=sair]', root); if (s) s.onclick = function () { API.sair().then(function () { PERFIL = null; window.__MS = null; location.hash = ''; telaLogin(); }); };
     ligarReiniciar();
   }
@@ -261,8 +272,8 @@
   var ADM = { aba: 'turmas', turma: null };
   function painelCoord() {
     if (PERFIL.papel !== 'coordenacao') { root.innerHTML = banner() + '<div class="aviso"><h2>Acesso restrito</h2><p>Esta página é só para a coordenação.</p><a class="btn" href="area-do-aluno.html">Ir para a área do aluno</a></div>'; return; }
-    ADM.turma = ADM.turma || (TURMAS[0] && TURMAS[0].id);
-    root.innerHTML = banner() + '<div class="area-top"><div><p class="eyebrow">Coordenação</p><h1>Painel da Formação</h1></div><div class="area-acoes"><a class="btn ghost" href="area-do-aluno.html">Ver como aluno</a><button class="btn ghost" data-acao="sair">Sair</button></div></div>' +
+    if (!ADM.turma) { var q = new URLSearchParams(location.search).get('turma'); ADM.turma = TURMAS.some(function (t) { return t.id === q; }) ? q : (PERFIL.turma_id || (TURMAS[0] && TURMAS[0].id)); }
+    root.innerHTML = banner() + '<div class="area-top"><div><p class="eyebrow">Coordenação</p><h1>Painel da Formação</h1></div><div class="area-acoes"><a class="btn ghost" href="area-do-aluno.html?turma=' + ADM.turma + '">Ver como aluno · ' + esc(nomeTurma(ADM.turma)) + '</a><button class="btn ghost" data-acao="sair">Sair</button></div></div>' +
       '<nav class="mod-tabs" role="tablist">' + [['turmas', 'Turmas'], ['modulos', 'Módulos e cronograma'], ['alunos', 'Alunos']].map(function (a) { return '<button role="tab" data-adm="' + a[0] + '" aria-selected="' + (ADM.aba === a[0]) + '">' + a[1] + '</button>'; }).join('') + '</nav><div id="adm"></div>';
     $$('[data-adm]', root).forEach(function (b) { b.onclick = function () { ADM.aba = b.getAttribute('data-adm'); painelCoord(); }; });
     ligarComuns();
@@ -295,7 +306,7 @@
       }).join('');
       ligarSelTurma();
       $$('.adm-mod', box).forEach(function (d) {
-        var id = d.getAttribute('data-id'), out = $('.out', d), recarregar = function () { ADM.aberto = id; admModulos(box); }, falha = function (e) { out.textContent = e.message || 'Erro ao salvar.'; };
+        var id = d.getAttribute('data-id'), out = $('.out', d), recarregar = function () { ADM.aberto = id; toast('Salvo. Os alunos de ' + nomeTurma(ADM.turma) + ' já veem a alteração.'); admModulos(box); }, falha = function (e) { out.textContent = e.message || 'Erro ao salvar.'; };
         d.addEventListener('toggle', function () { if (d.open) ADM.aberto = id; });
         $('.f-mod', d).onsubmit = function (ev) { ev.preventDefault(); var v = Object.fromEntries(new FormData(ev.target)); API.salvarModulo({ id: id, titulo: v.titulo, descricao: v.descricao, playlist: v.playlist.trim() }).then(recarregar, falha); };
         $('.f-enc', d).onsubmit = function (ev) { ev.preventDefault(); var v = Object.fromEntries(new FormData(ev.target)); API.salvarEncontro({ modulo_id: id, data: v.data, tema: v.tema, leitura: v.leitura }).then(recarregar, falha); };

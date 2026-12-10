@@ -123,11 +123,29 @@ create policy coordenacao_envia_pdfs on storage.objects for insert to authentica
 drop policy if exists coordenacao_apaga_pdfs on storage.objects;
 create policy coordenacao_apaga_pdfs on storage.objects for delete to authenticated
   using (bucket_id = 'textos' and public.eh_coordenacao());
+-- Permissoes de acesso as tabelas (as regras por turma continuam valendo)
+grant usage on schema public to authenticated;
+grant select on public.turmas, public.perfis, public.modulos, public.encontros, public.textos to authenticated;
+grant insert, update, delete on public.turmas, public.modulos, public.encontros, public.textos to authenticated;
+grant update on public.perfis to authenticated;
+grant execute on function public.eh_coordenacao(), public.minha_turma() to authenticated;
 -- Turmas iniciais (troque os codigos se quiser)
 insert into public.turmas (nome, codigo) values
   ('Turma 2024', 'FREUD24'),
   ('Turma 2025', 'FREUD25'),
   ('Turma 2026', 'FREUD26')
 on conflict (codigo) do nothing;
+-- Cria os 6 modulos para cada turma que ainda nao os tem
+insert into public.modulos (turma_id, numero, titulo)
+select t.id, m.n, m.titulo from public.turmas t
+cross join (values
+  (1, U&'O surgimento da psican\00E1lise e a metapsicologia freudiana'),
+  (2, U&'Psicopatologia psicanal\00EDtica'),
+  (3, U&'Teoria da t\00E9cnica'),
+  (4, U&'Psican\00E1lise e cultura'),
+  (5, U&'Metapsicologias p\00F3s-freudianas'),
+  (6, U&'T\00F3picos de aprofundamento em psican\00E1lise')
+) as m(n, titulo)
+on conflict (turma_id, numero) do nothing;
 -- Depois de criar a sua propria conta no site, torne-a coordenacao:
 -- update public.perfis set papel = 'coordenacao' where email = 'SEU-EMAIL-AQUI';
