@@ -144,3 +144,23 @@ label.inline select{width:auto}
 .demo-atalhos .btn{width:auto}
 .mod button:disabled .marrow{visibility:hidden}
 .ver-turma{font-size:14px}.ver-turma select{padding:9px 10px;font-size:14px}
+.crono li>div:last-child{flex:1;min-width:0}
+.cprof{margin:4px 0 0;font-size:14px;color:var(--accent)}
+.prof{margin:-4px 0 6px;color:var(--accent);font-size:15px}
+.crono .textos{margin-top:10px;gap:6px}
+.crono .textos button{padding:9px 12px;font-size:14px}
+.crono .textos .ico{font-size:10px}
+.aula-tit{font-size:16px;font-weight:600;margin:22px 0 10px}
+.aula-tit:first-child{margin-top:0}
+.row select{flex:1 1 200px;padding:10px;font:inherit;border:1px solid var(--line);border-radius:6px;background:#fff}
+.vlista{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.vlista>li{padding:14px 0;border-bottom:1px solid var(--line)}
+.vlin{display:flex;align-items:center;gap:20px}
+.vtxt{flex:1;min-width:0}
+.vlista li.sem .vtxt{opacity:.6}
+.vbtn{flex:none;padding:9px 16px;font-size:14px}
+.vsem{flex:none;font-size:14px}
+.vplayer{margin-top:14px}
+.vplayer .video-frame,.vplayer .video-ph{max-width:860px}
+.vplaylist{margin-top:18px;font-size:15px}
+@media (max-width:560px){.vlin{flex-wrap:wrap;gap:10px 14px}.vtxt{flex:1 1 calc(100% - 80px)}.vbtn,.vsem{margin-left:72px}}

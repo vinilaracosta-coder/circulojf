@@ -35,17 +35,25 @@ create table if not exists public.encontros (
   modulo_id uuid not null references public.modulos on delete cascade,
   data date not null,
   tema text,
-  leitura text
+  professor text,
+  leitura text,
+  video text
 );
 -- Textos do modulo: arquivo enviado (PDF) ou link externo.
 create table if not exists public.textos (
   id uuid primary key default gen_random_uuid(),
   modulo_id uuid not null references public.modulos on delete cascade,
+  encontro_id uuid references public.encontros on delete set null,
   titulo text not null,
   arquivo text,               -- caminho no Storage (bucket "textos")
   url text,                   -- ou um link externo
   ordem int not null default 0
 );
+-- Ajuste: professor(a) e video por encontro; arquivos por aula (pode rodar mais de uma vez)
+alter table public.encontros add column if not exists professor text;
+alter table public.encontros add column if not exists video text;
+alter table public.textos add column if not exists encontro_id uuid references public.encontros on delete set null;
+create index if not exists textos_encontro_idx on public.textos (encontro_id);
 -- Funcoes de apoio as regras de acesso
 create or replace function public.eh_coordenacao() returns boolean
 language sql stable security definer set search_path = public as $$
