@@ -1,0 +1,133 @@
+-- =====================================================================
+-- Area de alunos do Circulo de Estudos Psicanaliticos de Juiz de Fora
+-- Cole este arquivo inteiro no Supabase: SQL Editor  New query  Run.
+-- =====================================================================
+-- Turmas: cada uma tem um codigo que os alunos usam para se cadastrar.
+create table if not exists public.turmas (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null,
+  codigo text not null unique,
+  criada_em timestamptz not null default now()
+);
+-- Perfil de cada pessoa cadastrada (aluno ou coordenacao).
+create table if not exists public.perfis (
+  id uuid primary key references auth.users on delete cascade,
+  nome text not null default '',
+  email text,
+  turma_id uuid references public.turmas on delete set null,
+  papel text not null default 'aluno' check (papel in ('aluno','coordenacao')),
+  ativo boolean not null default true,
+  criado_em timestamptz not null default now()
+);
+-- Modulos de cada turma (cada turma percorre os 6 modulos com seu proprio calendario).
+create table if not exists public.modulos (
+  id uuid primary key default gen_random_uuid(),
+  turma_id uuid not null references public.turmas on delete cascade,
+  numero int not null check (numero between 1 and 6),
+  titulo text not null,
+  descricao text,
+  playlist text,              -- link ou id da playlist nao listada do YouTube
+  unique (turma_id, numero)
+);
+-- Cronograma: um registro por encontro.
+create table if not exists public.encontros (
+  id uuid primary key default gen_random_uuid(),
+  modulo_id uuid not null references public.modulos on delete cascade,
+  data date not null,
+  tema text,
+  leitura text
+);
+-- Textos do modulo: arquivo enviado (PDF) ou link externo.
+create table if not exists public.textos (
+  id uuid primary key default gen_random_uuid(),
+  modulo_id uuid not null references public.modulos on delete cascade,
+  titulo text not null,
+  arquivo text,               -- caminho no Storage (bucket "textos")
+  url text,                   -- ou um link externo
+  ordem int not null default 0
+);
+-- Funcoes de apoio as regras de acesso
+create or replace function public.eh_coordenacao() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from perfis where id = auth.uid() and papel = 'coordenacao' and ativo)
+$$;
+create or replace function public.minha_turma() returns uuid
+language sql stable security definer set search_path = public as $$
+  select turma_id from perfis where id = auth.uid() and ativo
+$$;
+-- Ao criar uma conta, o codigo informado define a turma. Codigo errado = cadastro recusado.
+create or replace function public.novo_usuario() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare t uuid;
+begin
+  select id into t from turmas
+   where upper(codigo) = upper(trim(new.raw_user_meta_data->>'codigo'));
+  if t is null then
+    raise exception 'codigo_invalido';
+  end if;
+  insert into perfis (id, nome, email, turma_id)
+  values (new.id, coalesce(new.raw_user_meta_data->>'nome', ''), new.email, t);
+  return new;
+end $$;
+drop trigger if exists ao_criar_usuario on auth.users;
+create trigger ao_criar_usuario after insert on auth.users
+for each row execute function public.novo_usuario();
+-- Regras de acesso (Row Level Security)
+alter table public.turmas    enable row level security;
+alter table public.perfis    enable row level security;
+alter table public.modulos   enable row level security;
+alter table public.encontros enable row level security;
+alter table public.textos    enable row level security;
+drop policy if exists ver_a_propria_turma on public.turmas;
+create policy ver_a_propria_turma on public.turmas for select to authenticated
+  using (id = public.minha_turma() or public.eh_coordenacao());
+drop policy if exists coordenacao_edita_turmas on public.turmas;
+create policy coordenacao_edita_turmas on public.turmas for all to authenticated
+  using (public.eh_coordenacao()) with check (public.eh_coordenacao());
+drop policy if exists ver_o_proprio_perfil on public.perfis;
+create policy ver_o_proprio_perfil on public.perfis for select to authenticated
+  using (id = auth.uid() or public.eh_coordenacao());
+drop policy if exists coordenacao_edita_perfis on public.perfis;
+create policy coordenacao_edita_perfis on public.perfis for update to authenticated
+  using (public.eh_coordenacao()) with check (public.eh_coordenacao());
+drop policy if exists ver_modulos_da_turma on public.modulos;
+create policy ver_modulos_da_turma on public.modulos for select to authenticated
+  using (turma_id = public.minha_turma() or public.eh_coordenacao());
+drop policy if exists coordenacao_edita_modulos on public.modulos;
+create policy coordenacao_edita_modulos on public.modulos for all to authenticated
+  using (public.eh_coordenacao()) with check (public.eh_coordenacao());
+drop policy if exists ver_encontros_da_turma on public.encontros;
+create policy ver_encontros_da_turma on public.encontros for select to authenticated
+  using (public.eh_coordenacao() or exists (
+    select 1 from public.modulos m where m.id = modulo_id and m.turma_id = public.minha_turma()));
+drop policy if exists coordenacao_edita_encontros on public.encontros;
+create policy coordenacao_edita_encontros on public.encontros for all to authenticated
+  using (public.eh_coordenacao()) with check (public.eh_coordenacao());
+drop policy if exists ver_textos_da_turma on public.textos;
+create policy ver_textos_da_turma on public.textos for select to authenticated
+  using (public.eh_coordenacao() or exists (
+    select 1 from public.modulos m where m.id = modulo_id and m.turma_id = public.minha_turma()));
+drop policy if exists coordenacao_edita_textos on public.textos;
+create policy coordenacao_edita_textos on public.textos for all to authenticated
+  using (public.eh_coordenacao()) with check (public.eh_coordenacao());
+-- Arquivos (PDFs): bucket privado; pasta = id da turma
+insert into storage.buckets (id, name, public) values ('textos', 'textos', false)
+on conflict (id) do nothing;
+drop policy if exists alunos_leem_pdfs_da_turma on storage.objects;
+create policy alunos_leem_pdfs_da_turma on storage.objects for select to authenticated
+  using (bucket_id = 'textos' and (
+    public.eh_coordenacao() or (storage.foldername(name))[1] = public.minha_turma()::text));
+drop policy if exists coordenacao_envia_pdfs on storage.objects;
+create policy coordenacao_envia_pdfs on storage.objects for insert to authenticated
+  with check (bucket_id = 'textos' and public.eh_coordenacao());
+drop policy if exists coordenacao_apaga_pdfs on storage.objects;
+create policy coordenacao_apaga_pdfs on storage.objects for delete to authenticated
+  using (bucket_id = 'textos' and public.eh_coordenacao());
+-- Turmas iniciais (troque os codigos se quiser)
+insert into public.turmas (nome, codigo) values
+  ('Turma 2024', 'FREUD24'),
+  ('Turma 2025', 'FREUD25'),
+  ('Turma 2026', 'FREUD26')
+on conflict (codigo) do nothing;
+-- Depois de criar a sua propria conta no site, torne-a coordenacao:
+-- update public.perfis set papel = 'coordenacao' where email = 'SEU-EMAIL-AQUI';
