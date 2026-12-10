@@ -243,3 +243,6 @@ details.module[open] .body{animation:open .4s ease both}
  .vtile .play svg{width:20px;height:20px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* no celular o texto não é justificado: sem hifenização automática */
+@media (max-width:639px){.hero .text p,.prose p,.page-head p,details.module .body p,.act-desc{hyphens:manual;-webkit-hyphens:manual}}
+@media (min-width:641px){details.module summary h3{flex:1;min-width:0}details.module summary span{margin-left:auto}}

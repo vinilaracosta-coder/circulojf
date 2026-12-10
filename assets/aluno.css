@@ -164,3 +164,16 @@ label.inline select{width:auto}
 .vplayer .video-frame,.vplayer .video-ph{max-width:860px}
 .vplaylist{margin-top:18px;font-size:15px}
 @media (max-width:560px){.vlin{flex-wrap:wrap;gap:10px 14px}.vtxt{flex:1 1 calc(100% - 80px)}.vbtn,.vsem{margin-left:72px}}
+@media (max-width:640px){
+ .crono-adm thead{display:none}
+ .crono-adm,.crono-adm tbody,.crono-adm tr,.crono-adm td{display:block;width:auto}
+ .crono-adm tr{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px 12px;margin-bottom:10px}
+ .crono-adm td{border:0;padding:3px 0;display:flex;gap:10px}
+ .crono-adm td::before{content:attr(data-l);flex:none;width:92px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+ .crono-adm td.acoes{justify-content:flex-end;gap:16px;padding-top:8px}
+ .crono-adm td.acoes::before{display:none}
+ .mod-tabs{gap:0 6px}
+ .tabs button,.mod-tabs button{padding:14px 6px 10px;font-size:14px}
+ .adm-textos li{gap:10px}
+}
+.adm-body,.f-mod,.tcard,.auth form{grid-template-columns:minmax(0,1fr)}.adm-body>*{min-width:0}.row>*{min-width:0}
