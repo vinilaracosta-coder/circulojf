@@ -22,7 +22,7 @@
   var TITULOS = ['O surgimento da psicanálise e a metapsicologia freudiana', 'Psicopatologia psicanalítica', 'Teoria da técnica', 'Psicanálise e cultura', 'Metapsicologias pós-freudianas', 'Tópicos de aprofundamento em psicanálise'];
 
   /* ---------- modo demonstração (dados de exemplo no navegador) ---------- */
-  var KEY = 'circulo-area-demo-v5';
+  var KEY = 'circulo-area-demo-v6';
   var PROFS = ['Cícero Villela', 'Otávio Pacheco', 'Vinícius Lara'];
   function quartas(inicio, n) { var d = new Date(inicio + 'T12:00:00'), out = []; while (d.getDay() !== 3) d.setDate(d.getDate() + 1); for (var i = 0; i < n; i++) { out.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 7); } return out; }
   var TEMAS = {
@@ -30,6 +30,36 @@
     3: [['Recomendações aos médicos', 'Freud, S. (1912). Recomendações ao médico que pratica a psicanálise.'], ['A dinâmica da transferência', 'Freud, S. (1912). A dinâmica da transferência.'], ['O início do tratamento', 'Freud, S. (1913). O início do tratamento.'], ['Recordar, repetir e elaborar', 'Freud, S. (1914). Recordar, repetir e elaborar.']],
     5: [['Melanie Klein: posições', 'Klein, M. (1946). Notas sobre alguns mecanismos esquizoides.'], ['Winnicott: objetos transicionais', 'Winnicott, D. W. (1953). Objetos transicionais e fenômenos transicionais.'], ['Lacan: o estádio do espelho', 'Lacan, J. (1949). O estádio do espelho como formador da função do eu.']]
   };
+  // casos de exemplo da clínica escola (fictícios)
+  function seedClinica() {
+    var casos = [
+      { id: 'k1', aluno_id: 'u1', paciente: 'M. A. S.', idade: 34, inicio: '2026-09-01', encerrado: false },
+      { id: 'k2', aluno_id: 'u1', paciente: 'J. P. R.', idade: 9, inicio: '2026-10-13', encerrado: false },
+      { id: 'k3', aluno_id: 'u5', paciente: 'R. L.', idade: 52, inicio: '2026-08-04', encerrado: false },
+      { id: 'k4', aluno_id: 'u5', paciente: 'C. F.', idade: 27, inicio: '2026-03-10', encerrado: true }
+    ];
+    var ex = {
+      k1: [['Chega falando do trabalho e de uma promoção recusada. Associa a recusa ao medo de "ocupar o lugar do pai". Silêncio longo ao final.', 'Trabalho e rivalidade com o pai', 'Hipótese de neurose obsessiva: dúvida, adiamento, rituais de checagem que ela mesma ironiza.', 'Freud (1909). Notas sobre um caso de neurose obsessiva.'],
+           ['Traz um sonho com uma casa de muitas portas trancadas. Ri ao dizer que "sempre confere tudo duas vezes".', 'Sonho das portas trancadas', 'Mantenho a hipótese obsessiva; a transferência parece marcada por uma demanda de aprovação.', 'Freud (1900). A interpretação dos sonhos, cap. VI.'],
+           ['Falta sem avisar e retorna dizendo que esqueceu. Fala da mãe pela primeira vez.', 'Falta e a figura materna', 'Ato falho no lugar da fala; escutar o que a falta diz da transferência.', 'Freud (1912). A dinâmica da transferência.']],
+      k2: [['Brinca de construir uma torre e derrubá-la repetidas vezes. Pede para a mãe esperar na sala.', 'Brincar e separação', 'Ainda sem hipótese estrutural; escutar a angústia de separação no brincar.', 'Winnicott (1971). O brincar e a realidade.'],
+           ['Desenha a família e deixa o irmão mais novo de fora. Diz que ele "ainda não nasceu direito".', 'Chegada do irmão', 'Ciúme e rivalidade fraterna; posição na trama edípica.', 'Freud (1909). Análise de uma fobia em um menino de cinco anos.']],
+      k3: [['Fala do luto pelo marido e da dificuldade de mexer nas coisas dele.', 'Luto', 'Diferenciar luto de melancolia; autorrecriminações aparecem pouco.', 'Freud (1917). Luto e melancolia.'],
+           ['Conta que voltou a cantar no coral. Chora ao lembrar de uma música do casamento.', 'Retomada de laços', 'Trabalho de luto em curso; investimento em novos objetos.', 'Freud (1917). Luto e melancolia.'],
+           ['Discute com a filha e se culpa. "Não sei mais ser mãe sozinha."', 'Culpa e lugar materno', 'Neurose histérica? Queixa dirigida ao outro e identificação com a filha.', 'Freud (1905). Fragmento da análise de um caso de histeria.']],
+      k4: [['Sessão de encerramento combinada. Retoma o percurso desde a chegada.', 'Encerramento', 'Fobia social com melhora importante; manter a porta aberta para retorno.', 'Freud (1937). Análise terminável e interminável.']]
+    };
+    var sessoes = [], fim = '2026-12-10';
+    casos.forEach(function (c) {
+      var d = new Date(c.inicio + 'T12:00:00'), lista = ex[c.id];
+      if (c.encerrado) { sessoes.push({ id: uid(), caso_id: c.id, data: '2026-06-30', sintese: lista[0][0], assunto: lista[0][1], escuta: lista[0][2], leituras: lista[0][3] }); return; }
+      var datas = [];
+      while (d.toISOString().slice(0, 10) <= fim) { datas.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 7); }
+      // as sessões mais recentes têm texto; as mais antigas ficam só marcadas no calendário
+      datas.forEach(function (iso, k) { var t = lista[k - (datas.length - lista.length)] || ['', '', '', '']; sessoes.push({ id: uid(), caso_id: c.id, data: iso, sintese: t[0], assunto: t[1], escuta: t[2], leituras: t[3] }); });
+    });
+    return { casos: casos, sessoes: sessoes };
+  }
   function seed() {
     var turmas = [{ id: 't24', nome: 'Turma 2024', codigo: 'FREUD24' }, { id: 't25', nome: 'Turma 2025', codigo: 'FREUD25' }, { id: 't26', nome: 'Turma 2026', codigo: 'FREUD26' }];
     // módulo em andamento de cada turma (2026-2027): 2024 → 5, 2025 → 3, 2026 → 1
@@ -47,20 +77,22 @@
       }
     });
     var perfis = [
-      { id: 'u1', nome: 'Ana Beatriz Souza', email: 'ana@exemplo.com', turma_id: 't26', papel: 'aluno', ativo: true },
+      { id: 'u1', nome: 'Ana Beatriz Souza', email: 'ana@exemplo.com', turma_id: 't26', papel: 'aluno', ativo: true, clinica: true },
       { id: 'u2', nome: 'Bruno Carvalho', email: 'bruno@exemplo.com', turma_id: 't26', papel: 'aluno', ativo: true },
       { id: 'u3', nome: 'Carla Mendes', email: 'carla@exemplo.com', turma_id: 't25', papel: 'aluno', ativo: true },
       { id: 'u4', nome: 'Daniel Rocha', email: 'daniel@exemplo.com', turma_id: 't25', papel: 'aluno', ativo: false },
-      { id: 'u5', nome: 'Elisa Prado', email: 'elisa@exemplo.com', turma_id: 't24', papel: 'aluno', ativo: true },
+      { id: 'u5', nome: 'Elisa Prado', email: 'elisa@exemplo.com', turma_id: 't24', papel: 'aluno', ativo: true, clinica: true },
       { id: 'c1', nome: 'Coordenação (demonstração)', email: 'coordenacao@exemplo.com', turma_id: 't26', papel: 'coordenacao', ativo: true }
     ];
-    return { turmas: turmas, modulos: modulos, encontros: encontros, textos: textos, perfis: perfis, sessao: null };
+    var cl = seedClinica();
+    return { turmas: turmas, modulos: modulos, encontros: encontros, textos: textos, perfis: perfis, casos: cl.casos, sessoes: cl.sessoes, sessao: null };
   }
   // guarda no localStorage; se o navegador bloquear (ex.: prévia), usa window.name, que sobrevive à troca de página
   function lerBruto() { try { var v = localStorage.getItem(KEY); if (v) return v; } catch (e) {} try { var n = JSON.parse(window.name || '{}'); return n[KEY] || null; } catch (e) { return null; } }
   function load() { try { var d = JSON.parse(lerBruto()); if (d && d.turmas) return d; } catch (e) {} var s = seed(); save(s); return s; }
   function save(d) { var j = JSON.stringify(d); try { localStorage.setItem(KEY, j); } catch (e) {} try { var n = {}; try { n = JSON.parse(window.name || '{}') || {}; } catch (e) {} n[KEY] = j; window.name = JSON.stringify(n); } catch (e) {} }
 
+  function comSessoes(c, d) { return Object.assign({}, c, { sessoes: d.sessoes.filter(function (s) { return s.caso_id === c.id; }).sort(function (a, b) { return a.data < b.data ? -1 : 1; }) }); }
   var Demo = {
     demo: true,
     sessao: function () { var d = load(); return Promise.resolve(d.sessao ? d.perfis.filter(function (p) { return p.id === d.sessao; })[0] || null : null); },
@@ -93,6 +125,12 @@
     apagarEncontro: function (id) { var d = load(); d.encontros = d.encontros.filter(function (x) { return x.id !== id; }); save(d); return Promise.resolve(); },
     salvarTexto: function (t) { var d = load(); t.id = uid(); t.url = t.url || '#'; t.ordem = d.textos.length; d.textos.push(t); save(d); return Promise.resolve(); },
     apagarTexto: function (id) { var d = load(); d.textos = d.textos.filter(function (x) { return x.id !== id; }); save(d); return Promise.resolve(); },
+    casos: function (alunoId) { var d = load(); return Promise.resolve(d.casos.filter(function (c) { return c.aluno_id === alunoId; }).map(function (c) { return comSessoes(c, d); })); },
+    salvarCaso: function (c) { var d = load(); if (c.id) d.casos.forEach(function (x) { if (x.id === c.id) Object.assign(x, c); }); else { c.id = uid(); c.aluno_id = d.sessao; c.encerrado = !!c.encerrado; d.casos.push(c); } save(d); return Promise.resolve(c); },
+    apagarCaso: function (id) { var d = load(); d.casos = d.casos.filter(function (x) { return x.id !== id; }); d.sessoes = d.sessoes.filter(function (x) { return x.caso_id !== id; }); save(d); return Promise.resolve(); },
+    salvarSessao: function (s) { var d = load(); if (s.id) d.sessoes.forEach(function (x) { if (x.id === s.id) Object.assign(x, s); }); else { s.id = uid(); d.sessoes.push(s); } save(d); return Promise.resolve(s); },
+    apagarSessao: function (id) { var d = load(); d.sessoes = d.sessoes.filter(function (x) { return x.id !== id; }); save(d); return Promise.resolve(); },
+    todosOsCasos: function () { var d = load(); return Promise.resolve(d.casos.map(function (c) { return comSessoes(c, d); })); },
     reiniciar: function () { try { localStorage.removeItem(KEY); } catch (e) {} window.name = ''; }
   };
 
@@ -100,6 +138,7 @@
   function Supa() {
     var sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
     function ok(r) { if (r.error) throw r.error; return r.data; }
+    function ordenaSessoes(cs) { cs.forEach(function (c) { c.sessoes.sort(function (a, b) { return a.data < b.data ? -1 : 1; }); }); return cs; }
     function perfil(user) { return sb.from('perfis').select('*').eq('id', user.id).single().then(ok); }
     return {
       demo: false,
@@ -142,6 +181,12 @@
         var path = turmaId + '/' + t.modulo_id + '/' + Date.now() + '-' + arquivo.name.normalize('NFD').replace(/[^\w.-]+/g, '_');
         return sb.storage.from('textos').upload(path, arquivo, { contentType: arquivo.type || 'application/pdf' }).then(ok).then(function () { return ins(path); });
       },
+      casos: function (alunoId) { return sb.from('casos').select('*, sessoes(*)').eq('aluno_id', alunoId).order('criado_em').then(ok).then(ordenaSessoes); },
+      salvarCaso: function (c) { var f = { paciente: c.paciente, idade: c.idade === '' || c.idade == null ? null : +c.idade, inicio: c.inicio || null, encerrado: !!c.encerrado }; return (c.id ? sb.from('casos').update(f).eq('id', c.id) : sb.from('casos').insert(f)).select().single().then(ok); },
+      apagarCaso: function (id) { return sb.from('casos').delete().eq('id', id).then(ok); },
+      salvarSessao: function (s) { var f = { caso_id: s.caso_id, data: s.data, sintese: s.sintese || null, assunto: s.assunto || null, escuta: s.escuta || null, leituras: s.leituras || null }; return (s.id ? sb.from('sessoes').update(f).eq('id', s.id) : sb.from('sessoes').insert(f)).select().single().then(ok); },
+      apagarSessao: function (id) { return sb.from('sessoes').delete().eq('id', id).then(ok); },
+      todosOsCasos: function () { return sb.from('casos').select('*, sessoes(*)').order('criado_em').then(ok).then(ordenaSessoes); },
       apagarTexto: function (id) {
         return sb.from('textos').select('arquivo').eq('id', id).single().then(ok).then(function (t) {
           return (t.arquivo ? sb.storage.from('textos').remove([t.arquivo]) : Promise.resolve()).then(function () { return sb.from('textos').delete().eq('id', id).then(ok); });
@@ -172,7 +217,7 @@
 
   function telaLogin(aba) {
     aba = aba || 'entrar';
-    var demoAtalhos = DEMO ? '<div class="demo-atalhos"><p>Atalhos da demonstração:</p><button type="button" class="btn ghost" data-demo="u1">Entrar como aluna (Turma 2026)</button><button type="button" class="btn ghost" data-demo="u3">Entrar como aluna (Turma 2025)</button><button type="button" class="btn ghost" data-demo="c1">Entrar como coordenação</button><p class="dica">Para testar o cadastro, use um dos códigos: <code>FREUD24</code>, <code>FREUD25</code> ou <code>FREUD26</code>.</p></div>' : '';
+    var demoAtalhos = DEMO ? '<div class="demo-atalhos"><p>Atalhos da demonstração:</p><button type="button" class="btn ghost" data-demo="u1">Entrar como aluna da clínica escola (Turma 2026)</button><button type="button" class="btn ghost" data-demo="u3">Entrar como aluna (Turma 2025)</button><button type="button" class="btn ghost" data-demo="c1">Entrar como coordenação</button><p class="dica">Para testar o cadastro, use um dos códigos: <code>FREUD24</code>, <code>FREUD25</code> ou <code>FREUD26</code>.</p></div>' : '';
     root.innerHTML = banner() + '<div class="auth"><div class="auth-intro"><p class="eyebrow">Área do aluno</p><h1>Formação em Psicanálise</h1><p>Espaço reservado aos alunos da Formação. Aqui você encontra o cronograma, os textos e os vídeos de cada módulo da sua turma.</p><p class="muted">No primeiro acesso, crie sua conta com o código da turma que a coordenação enviou a você.</p></div>' +
       '<div class="auth-card"><div class="tabs" role="tablist"><button role="tab" data-aba="entrar" aria-selected="' + (aba === 'entrar') + '">Entrar</button><button role="tab" data-aba="cadastrar" aria-selected="' + (aba === 'cadastrar') + '">Criar conta</button></div>' +
       (aba === 'entrar'
@@ -217,7 +262,7 @@
     return '<label class="inline ver-turma">Ver como <select id="ver-turma">' + TURMAS.map(function (t) { return '<option value="' + t.id + '"' + (t.id === atual ? ' selected' : '') + '>' + esc(t.nome) + '</option>'; }).join('') + '</select></label>';
   }
   function cabecalho(sub) {
-    return banner() + '<div class="area-top"><div><p class="eyebrow">Área do aluno · ' + esc(nomeTurma(turmaVista())) + '</p><h1>' + esc(sub || ('Olá, ' + PERFIL.nome.split(' ')[0])) + '</h1></div><div class="area-acoes">' + seletorCoord() + (PERFIL.papel === 'coordenacao' ? '<a class="btn ghost" href="coordenacao.html?turma=' + turmaVista() + '">Painel da coordenação</a>' : '') + '<button class="btn ghost" data-acao="sair">Sair</button></div></div>';
+    return banner() + '<div class="area-top"><div><p class="eyebrow">Área do aluno · ' + esc(nomeTurma(turmaVista())) + '</p><h1>' + esc(sub || ('Olá, ' + PERFIL.nome.split(' ')[0])) + '</h1></div><div class="area-acoes">' + (PERFIL.clinica && MODO !== 'coordenacao' ? '<a class="btn ghost btn-clinica" href="#clinica">' + ICO_CLINICA + 'Clínica escola</a>' : '') + seletorCoord() + (PERFIL.papel === 'coordenacao' ? '<a class="btn ghost" href="coordenacao.html?turma=' + turmaVista() + '">Painel da coordenação</a>' : '') + '<button class="btn ghost" data-acao="sair">Sair</button></div></div>';
   }
   function textosDaAula(m, eid) { return m.textos.filter(function (t) { return (t.encontro_id || null) === (eid || null); }); }
   function rotuloAula(m, eid) { if (!eid) return 'Geral do módulo'; var i = -1; m.encontros.forEach(function (e, k) { if (e.id === eid) i = k; }); return i < 0 ? 'Geral do módulo' : 'Aula ' + (i + 1) + ' · ' + dataBR(m.encontros[i].data).full; }
@@ -238,7 +283,7 @@
           : '<p class="eyebrow">Próximo encontro</p><h2>Sem encontros agendados</h2><p class="muted">O cronograma aparecerá aqui assim que a coordenação publicar.</p>') +
         '</section><section><p class="eyebrow">' + (PERFIL.papel === 'coordenacao' ? 'Módulos da ' + esc(nomeTurma(turmaVista())) : 'Módulos da sua turma') + '</p><ol class="mods">' + ms.map(function (m) {
           return '<li class="mod ' + m.sit + '"><button data-mod="' + m.id + '"' + (m.sit === 'embreve' && !m.encontros.length && !m.textos.length ? ' disabled' : '') + '><span class="mnum">' + String(m.numero).padStart(2, '0') + '</span><span class="mtit">' + esc(m.titulo) + '<small>' + ROTULO[m.sit] + (m.encontros.length ? ' · ' + m.encontros.length + (m.encontros.length === 1 ? ' encontro' : ' encontros') : '') + (m.textos.length ? ' · ' + m.textos.length + (m.textos.length === 1 ? ' texto' : ' textos') : '') + (m.playlist ? ' · vídeos' : '') + '</small></span><span class="marrow" aria-hidden="true">→</span></button></li>';
-        }).join('') + '</ol></section></div>';
+        }).join('') + '</ol>' + (PERFIL.clinica ? '<a class="clinica-card" href="#clinica"><span class="clinica-ico">' + ICO_CLINICA + '</span><span><b>Clínica escola</b><small>Prontuários dos seus casos em atendimento</small></span><span class="marrow" aria-hidden="true">→</span></a>' : '') + '</section></div>';
       $$('[data-mod]', root).forEach(function (b) { b.onclick = function () { location.hash = 'modulo/' + b.getAttribute('data-mod'); }; });
       ligarComuns(); window.__MS = ms;
     }).catch(erroGeral);
@@ -272,7 +317,84 @@
   }
   function erroGeral(e) { root.innerHTML = banner() + '<div class="aviso"><h2>Não foi possível carregar</h2><p>' + esc(e && e.message || 'Tente novamente em instantes.') + '</p><a class="btn" href="">Tentar de novo</a></div>'; }
 
-  function rotaAluno() { if (!PERFIL) return; var h = location.hash.replace('#', ''); if (h.indexOf('modulo/') === 0) telaModulo(h.slice(7)); else painelAluno(); }
+  function rotaAluno() { if (!PERFIL) return; var h = location.hash.replace('#', ''); if (h.indexOf('modulo/') === 0) telaModulo(h.slice(7)); else if (h === 'clinica') telaClinica(); else if (h.indexOf('clinica/') === 0) telaCaso(h.slice(8)); else painelAluno(); }
+
+  /* ---------- clínica escola: aluno ---------- */
+  var ICO_CLINICA = '<svg class="ico-clinica" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V9.5a2.5 2.5 0 0 1 5 0V13h11a2 2 0 0 1 2 2v3"/><path d="M3 18h18"/><path d="M4.5 18v2M19.5 18v2"/><path d="M8 13c0-1.7 1.3-3 3-3h4"/></svg>';
+  var MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var CAMPOS_SESSAO = [['sintese', 'Síntese da sessão', 5, 'O que aconteceu na sessão, falas marcantes, atos, sonhos…'], ['assunto', 'Assunto central', 2, 'O tema que organizou a sessão'], ['escuta', 'Como tenho escutado o caso (nosografia psicanalítica)', 4, 'Hipóteses diagnósticas (neurose histérica, obsessiva, fobia, psicose, perversão…), transferência, posição do sujeito'], ['leituras', 'Leituras', 2, 'Textos que têm ajudado a pensar o caso']];
+  var CL = { caso: null, mes: null, data: null };
+  function idadeTxt(n) { return n === null || n === undefined || n === '' ? 'idade não informada' : n + (+n === 1 ? ' ano' : ' anos'); }
+  function nSessoes(n) { return n + (n === 1 ? ' sessão' : ' sessões'); }
+  function avisoSigilo() { return '<p class="sigilo"><b>Prontuário confidencial.</b> Só você e a coordenação têm acesso a estes registros. Para proteger o paciente, prefira identificá-lo pelas iniciais.</p>'; }
+
+  function telaClinica() {
+    if (!PERFIL.clinica) { root.innerHTML = cabecalho('Clínica escola') + '<div class="aviso"><p>Você ainda não está cadastrado(a) na clínica escola. Fale com a coordenação.</p><a class="btn ghost" href="#">← Voltar</a></div>'; ligarComuns(); return; }
+    root.innerHTML = '<p class="carregando">Carregando…</p>';
+    API.casos(PERFIL.id).then(function (cs) {
+      var ativos = cs.filter(function (c) { return !c.encerrado; }), enc = cs.filter(function (c) { return c.encerrado; });
+      var card = function (c) { var u = c.sessoes[c.sessoes.length - 1]; return '<li><a class="caso-card' + (c.encerrado ? ' enc' : '') + '" href="#clinica/' + c.id + '"><span class="caso-nome">' + esc(c.paciente) + '</span><span class="muted">' + esc(idadeTxt(c.idade)) + (c.inicio ? ' · desde ' + dataBR(c.inicio).full : '') + '</span><span class="caso-meta">' + nSessoes(c.sessoes.length) + (u ? ' · última em ' + dataBR(u.data).full : '') + '</span><span class="marrow" aria-hidden="true">→</span></a></li>'; };
+      root.innerHTML = cabecalho('Clínica escola') + '<p><a class="linkish voltar" href="#">← Área do aluno</a></p>' + avisoSigilo() +
+        '<div class="cl-grid"><section><p class="eyebrow">Casos em atendimento</p>' + (ativos.length ? '<ul class="casos">' + ativos.map(card).join('') + '</ul>' : '<p class="muted">Nenhum caso em atendimento. Cadastre o primeiro ao lado.</p>') +
+        (enc.length ? '<details class="casos-enc"><summary>Casos encerrados (' + enc.length + ')</summary><ul class="casos">' + enc.map(card).join('') + '</ul></details>' : '') + '</section>' +
+        '<section><form class="novo-caso" id="f-caso"><p class="eyebrow">Novo caso</p><label><span>Paciente <span class="muted">(nome ou iniciais)</span></span><input name="paciente" required maxlength="120"></label><div class="duas"><label>Idade<input name="idade" type="number" min="0" max="120" inputmode="numeric"></label><label>Início do atendimento<input name="inicio" type="date" value="' + hojeISO() + '"></label></div><div class="out"></div><button class="btn" type="submit">Cadastrar caso</button></form></section></div>';
+      var f = $('#f-caso', root);
+      f.onsubmit = function (ev) { ev.preventDefault(); if (!f.paciente.value.trim()) { msg($('.out', f), 'Informe o paciente.'); return; } API.salvarCaso({ paciente: f.paciente.value.trim(), idade: f.idade.value, inicio: f.inicio.value }).then(function (c) { location.hash = 'clinica/' + c.id; }).catch(function (e) { msg($('.out', f), e.message || 'Não foi possível salvar.'); }); };
+      ligarComuns(); window.scrollTo(0, 0);
+    }).catch(erroGeral);
+  }
+
+  function calendario(mes, marcadas, sel, hoje) {
+    var y = +mes.slice(0, 4), m = +mes.slice(5, 7), ini = new Date(y, m - 1, 1).getDay(), dias = new Date(y, m, 0).getDate(), h = '';
+    for (var i = 0; i < ini; i++) h += '<span></span>';
+    for (var d = 1; d <= dias; d++) {
+      var iso = mes + '-' + String(d).padStart(2, '0'), cls = (marcadas[iso] ? ' tem' : '') + (iso === sel ? ' sel' : '') + (iso === hoje ? ' hoje' : '');
+      h += '<button type="button" class="dia' + cls + '" data-dia="' + iso + '"' + (iso > hoje ? ' disabled' : '') + ' aria-label="' + d + ' de ' + MESES_LONGOS[m - 1] + (marcadas[iso] ? ', sessão registrada' : '') + '"' + (iso === sel ? ' aria-pressed="true"' : '') + '>' + d + '</button>';
+    }
+    return '<div class="cal"><div class="cal-top"><button type="button" class="cal-nav" data-mes="-1" aria-label="Mês anterior">‹</button><b>' + MESES_LONGOS[m - 1].charAt(0).toUpperCase() + MESES_LONGOS[m - 1].slice(1) + ' de ' + y + '</b><button type="button" class="cal-nav" data-mes="1" aria-label="Próximo mês"' + (mes >= hoje.slice(0, 7) ? ' disabled' : '') + '>›</button></div><div class="cal-sem"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div><div class="cal-dias">' + h + '</div><p class="cal-leg"><span class="leg-tem"></span>Sessão registrada · clique num dia para marcar ou abrir</p></div>';
+  }
+
+  function telaCaso(id) {
+    if (!PERFIL.clinica) { telaClinica(); return; }
+    if (CL.caso !== id) { CL.caso = id; CL.data = null; CL.mes = null; }
+    API.casos(PERFIL.id).then(function (cs) {
+      var c = cs.filter(function (x) { return x.id === id; })[0]; if (!c) { location.hash = 'clinica'; return; }
+      var hoje = hojeISO(), porData = {}; c.sessoes.forEach(function (s) { porData[s.data] = s; });
+      if (!CL.mes) CL.mes = (c.sessoes.length ? c.sessoes[c.sessoes.length - 1].data : hoje).slice(0, 7);
+      var s = CL.data ? (porData[CL.data] || { data: CL.data }) : null;
+      var form = s ? '<form id="f-sessao" class="sessao-form"><div class="sessao-top"><p class="eyebrow">' + (s.id ? 'Sessão registrada' : 'Nova sessão') + '</p><label class="inline">Data <input type="date" name="data" value="' + s.data + '" max="' + hoje + '" required></label></div>' +
+          CAMPOS_SESSAO.map(function (k) { return '<label>' + k[1] + '<textarea name="' + k[0] + '" rows="' + k[2] + '" placeholder="' + esc(k[3]) + '">' + esc(s[k[0]] || '') + '</textarea></label>'; }).join('') +
+          '<div class="out"></div><div class="sessao-acoes"><button class="btn" type="submit">' + (s.id ? 'Salvar alterações' : 'Marcar sessão realizada') + '</button>' + (s.id ? '<button type="button" class="linkish del" data-acao="apagar-sessao">Remover esta sessão</button>' : '<button type="button" class="linkish" data-acao="cancelar">Cancelar</button>') + '</div></form>'
+        : '<div class="sessao-vazia"><p class="eyebrow">Sessões</p><p>Clique num dia do calendário para marcar uma sessão realizada e escrever o registro. Os campos podem ser preenchidos depois.</p><button class="btn ghost" type="button" data-dia="' + hoje + '">Registrar sessão de hoje</button></div>';
+      var hist = c.sessoes.slice().reverse();
+      root.innerHTML = cabecalho(c.paciente) + '<p><a class="linkish voltar" href="#clinica">← Todos os casos</a></p>' +
+        '<form id="f-dados" class="caso-dados"><label>Paciente<input name="paciente" value="' + esc(c.paciente) + '" required maxlength="120"></label><label>Idade<input name="idade" type="number" min="0" max="120" value="' + esc(c.idade == null ? '' : c.idade) + '"></label><label>Início<input name="inicio" type="date" value="' + esc(c.inicio || '') + '"></label><label>Situação<select name="encerrado"><option value="">Em atendimento</option><option value="1"' + (c.encerrado ? ' selected' : '') + '>Encerrado</option></select></label><button class="btn ghost" type="submit">Salvar dados</button></form>' +
+        '<div class="caso-grid"><section>' + calendario(CL.mes, porData, CL.data, hoje) + '<p class="caso-total">' + nSessoes(c.sessoes.length) + ' registrada' + (c.sessoes.length === 1 ? '' : 's') + '</p>' +
+        (hist.length ? '<ol class="hist">' + hist.map(function (x) { return '<li><button type="button" data-dia="' + x.data + '"' + (x.data === CL.data ? ' aria-current="true"' : '') + '><b>' + dataBR(x.data).full + '</b><span>' + (x.assunto ? esc(x.assunto) : '<i class="muted">sem registro escrito</i>') + '</span></button></li>'; }).join('') + '</ol>' : '') +
+        '</section><section>' + form + '</section></div>' +
+        '<p class="caso-rodape">' + avisoSigilo() + '<button type="button" class="linkish del" data-acao="apagar-caso">Apagar este caso e todas as sessões</button></p>';
+      var abrirDia = function (iso) { CL.data = iso; CL.mes = iso.slice(0, 7); CL.rolar = true; telaCaso(id); };
+      if (CL.rolar) { CL.rolar = false; var alvo = $('#f-sessao', root); if (alvo && window.innerWidth < 900) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      $$('[data-dia]', root).forEach(function (b) { b.onclick = function () { abrirDia(b.getAttribute('data-dia')); }; });
+      $$('[data-mes]', root).forEach(function (b) { b.onclick = function () { var y = +CL.mes.slice(0, 4), m = +CL.mes.slice(5, 7) - 1 + (+b.getAttribute('data-mes')), d = new Date(y, m, 1); CL.mes = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); telaCaso(id); }; });
+      var fd = $('#f-dados', root);
+      fd.onsubmit = function (ev) { ev.preventDefault(); API.salvarCaso({ id: id, paciente: fd.paciente.value.trim() || c.paciente, idade: fd.idade.value, inicio: fd.inicio.value, encerrado: !!fd.encerrado.value }).then(function () { toast('Dados do caso salvos.'); telaCaso(id); }).catch(function (e) { toast(e.message || 'Não foi possível salvar.'); }); };
+      var fs = $('#f-sessao', root);
+      if (fs) {
+        fs.onsubmit = function (ev) {
+          ev.preventDefault(); var v = Object.fromEntries(new FormData(fs)), out = $('.out', fs);
+          if (!v.data) { msg(out, 'Informe a data.'); return; }
+          if (v.data > hoje) { msg(out, 'Só é possível marcar sessões já realizadas.'); return; }
+          var outra = porData[v.data]; if (outra && outra.id !== s.id) { msg(out, 'Já existe uma sessão registrada em ' + dataBR(v.data).full + '. Abra-a no calendário para editar.'); return; }
+          API.salvarSessao({ id: s.id, caso_id: id, data: v.data, sintese: v.sintese.trim(), assunto: v.assunto.trim(), escuta: v.escuta.trim(), leituras: v.leituras.trim() }).then(function () { toast('Sessão de ' + dataBR(v.data).full + ' salva.'); CL.data = v.data; CL.mes = v.data.slice(0, 7); telaCaso(id); }).catch(function (e) { msg(out, e.message || 'Não foi possível salvar.'); });
+        };
+        var ap = $('[data-acao=apagar-sessao]', fs); if (ap) ap.onclick = function () { confirma(ap, function () { API.apagarSessao(s.id).then(function () { CL.data = null; toast('Sessão removida.'); telaCaso(id); }); }); };
+        var ca = $('[data-acao=cancelar]', fs); if (ca) ca.onclick = function () { CL.data = null; telaCaso(id); };
+      }
+      var ac = $('[data-acao=apagar-caso]', root); ac.onclick = function () { confirma(ac, function () { API.apagarCaso(id).then(function () { CL.caso = null; toast('Caso apagado.'); location.hash = 'clinica'; }); }); };
+      ligarComuns();
+    }).catch(erroGeral);
+  }
 
   /* ---------- interface: coordenação ---------- */
   var ADM = { aba: 'turmas', turma: null };
@@ -280,11 +402,11 @@
     if (PERFIL.papel !== 'coordenacao') { root.innerHTML = banner() + '<div class="aviso"><h2>Acesso restrito</h2><p>Esta página é só para a coordenação.</p><a class="btn" href="area-do-aluno.html">Ir para a área do aluno</a></div>'; return; }
     if (!ADM.turma) { var q = new URLSearchParams(location.search).get('turma'); ADM.turma = TURMAS.some(function (t) { return t.id === q; }) ? q : (PERFIL.turma_id || (TURMAS[0] && TURMAS[0].id)); }
     root.innerHTML = banner() + '<div class="area-top"><div><p class="eyebrow">Coordenação</p><h1>Painel da Formação</h1></div><div class="area-acoes"><a class="btn ghost" href="area-do-aluno.html?turma=' + ADM.turma + '">Ver como aluno · ' + esc(nomeTurma(ADM.turma)) + '</a><button class="btn ghost" data-acao="sair">Sair</button></div></div>' +
-      '<nav class="mod-tabs" role="tablist">' + [['turmas', 'Turmas'], ['modulos', 'Módulos e cronograma'], ['alunos', 'Alunos']].map(function (a) { return '<button role="tab" data-adm="' + a[0] + '" aria-selected="' + (ADM.aba === a[0]) + '">' + a[1] + '</button>'; }).join('') + '</nav><div id="adm"></div>';
+      '<nav class="mod-tabs" role="tablist">' + [['turmas', 'Turmas'], ['modulos', 'Módulos e cronograma'], ['alunos', 'Alunos'], ['clinica', 'Clínica escola']].map(function (a) { return '<button role="tab" data-adm="' + a[0] + '" aria-selected="' + (ADM.aba === a[0]) + '">' + a[1] + '</button>'; }).join('') + '</nav><div id="adm"></div>';
     $$('[data-adm]', root).forEach(function (b) { b.onclick = function () { ADM.aba = b.getAttribute('data-adm'); painelCoord(); }; });
     ligarComuns();
     var box = $('#adm', root);
-    if (ADM.aba === 'turmas') admTurmas(box); else if (ADM.aba === 'modulos') admModulos(box); else admAlunos(box);
+    if (ADM.aba === 'turmas') admTurmas(box); else if (ADM.aba === 'modulos') admModulos(box); else if (ADM.aba === 'clinica') admClinica(box); else admAlunos(box);
   }
   function selTurma() { return '<label class="inline">Turma <select id="sel-turma">' + TURMAS.map(function (t) { return '<option value="' + t.id + '"' + (t.id === ADM.turma ? ' selected' : '') + '>' + esc(t.nome) + '</option>'; }).join('') + '</select></label>'; }
   function ligarSelTurma() { var s = $('#sel-turma', root); if (s) s.onchange = function () { ADM.turma = s.value; painelCoord(); }; }
@@ -329,13 +451,70 @@
     API.alunos().then(function (al) {
       var lista = al.filter(function (a) { return !ADM.filtro || a.turma_id === ADM.filtro; }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt'); });
       box.innerHTML = '<div class="adm-bar"><label class="inline">Mostrar <select id="filtro"><option value="">Todas as turmas</option>' + TURMAS.map(function (t) { return '<option value="' + t.id + '"' + (ADM.filtro === t.id ? ' selected' : '') + '>' + esc(t.nome) + '</option>'; }).join('') + '</select></label><span class="muted">' + lista.length + ' aluno' + (lista.length === 1 ? '' : 's') + '</span></div>' +
-        '<div class="tab-wrap"><table class="tab alunos"><thead><tr><th>Nome</th><th>E-mail</th><th>Turma</th><th>Acesso</th></tr></thead><tbody>' + lista.map(function (a) {
-          return '<tr class="' + (a.ativo ? '' : 'inativo') + '"><td>' + esc(a.nome) + '</td><td>' + esc(a.email) + '</td><td><select data-turma="' + a.id + '">' + TURMAS.map(function (t) { return '<option value="' + t.id + '"' + (t.id === a.turma_id ? ' selected' : '') + '>' + esc(t.nome) + '</option>'; }).join('') + '</select></td><td><label class="switch"><input type="checkbox" data-ativo="' + a.id + '"' + (a.ativo ? ' checked' : '') + '><span>' + (a.ativo ? 'Ativo' : 'Suspenso') + '</span></label></td></tr>';
+        '<div class="tab-wrap"><table class="tab alunos"><thead><tr><th>Nome</th><th>E-mail</th><th>Turma</th><th>Acesso</th><th>Clínica escola</th></tr></thead><tbody>' + lista.map(function (a) {
+          return '<tr class="' + (a.ativo ? '' : 'inativo') + '"><td>' + esc(a.nome) + '</td><td>' + esc(a.email) + '</td><td><select data-turma="' + a.id + '">' + TURMAS.map(function (t) { return '<option value="' + t.id + '"' + (t.id === a.turma_id ? ' selected' : '') + '>' + esc(t.nome) + '</option>'; }).join('') + '</select></td><td><label class="switch"><input type="checkbox" data-ativo="' + a.id + '"' + (a.ativo ? ' checked' : '') + '><span>' + (a.ativo ? 'Ativo' : 'Suspenso') + '</span></label></td><td><label class="switch"><input type="checkbox" data-clinica="' + a.id + '"' + (a.clinica ? ' checked' : '') + '><span>' + (a.clinica ? 'Atende' : 'Não') + '</span></label></td></tr>';
         }).join('') + '</tbody></table></div>';
       $('#filtro', box).onchange = function () { ADM.filtro = this.value; admAlunos(box); };
       $$('[data-turma]', box).forEach(function (s) { s.onchange = function () { API.salvarPerfil(s.getAttribute('data-turma'), { turma_id: s.value }).then(function () { admAlunos(box); }); }; });
+      $$('[data-clinica]', box).forEach(function (c) { c.onchange = function () { API.salvarPerfil(c.getAttribute('data-clinica'), { clinica: c.checked }).then(function () { toast(c.checked ? 'Aluno marcado na clínica escola.' : 'Aluno retirado da clínica escola. Os registros dele continuam guardados.'); admAlunos(box); }); }; });
       $$('[data-ativo]', box).forEach(function (c) { c.onchange = function () { API.salvarPerfil(c.getAttribute('data-ativo'), { ativo: c.checked }).then(function () { admAlunos(box); }); }; });
     }).catch(erroGeral);
+  }
+
+  function admClinica(box) {
+    var hoje = hojeISO();
+    if (!ADM.rel) ADM.rel = { de: hoje.slice(0, 8) + '01', ate: hoje, turma: '', detalhe: 'completo' };
+    var R = ADM.rel;
+    API.alunos().then(function (al) {
+      var marc = al.filter(function (a) { return a.clinica; }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt'); });
+      box.innerHTML = '<div class="no-print"><p class="muted">Marque na aba <b>Alunos</b> quem atende na clínica escola. Esses alunos passam a ver o botão <b>Clínica escola</b> na área do aluno, onde preenchem os prontuários. Só o próprio aluno e a coordenação veem os registros.</p>' +
+        '<p class="cl-marcados"><span class="eyebrow">Atendendo na clínica (' + marc.length + ')</span>' + (marc.length ? marc.map(function (a) { return '<span class="chip">' + esc(a.nome) + ' <small>' + esc(nomeTurma(a.turma_id)) + '</small></span>'; }).join('') : '<span class="muted">Nenhum aluno marcado ainda.</span>') + '</p>' +
+        '<form id="f-rel" class="rel-form"><p class="eyebrow">Relatório dos casos em atendimento</p><div class="rel-campos"><label>De<input type="date" name="de" value="' + R.de + '" required></label><label>Até<input type="date" name="ate" value="' + R.ate + '" required></label><label>Turma<select name="turma"><option value="">Todas</option>' + TURMAS.map(function (t) { return '<option value="' + t.id + '"' + (R.turma === t.id ? ' selected' : '') + '>' + esc(t.nome) + '</option>'; }).join('') + '</select></label><label>Conteúdo<select name="detalhe"><option value="completo">Completo (com os registros)</option><option value="resumo"' + (R.detalhe === 'resumo' ? ' selected' : '') + '>Resumo (só datas e contagem)</option></select></label></div>' +
+        '<p class="atalhos-periodo">Atalhos: <button type="button" class="linkish" data-per="mes">este mês</button> · <button type="button" class="linkish" data-per="anterior">mês passado</button> · <button type="button" class="linkish" data-per="semestre">este semestre</button> · <button type="button" class="linkish" data-per="ano">este ano</button></p><button class="btn" type="submit">Gerar relatório</button></form></div><div id="relatorio"></div>';
+      var f = $('#f-rel', box);
+      $$('[data-per]', f).forEach(function (b) { b.onclick = function () { var y = +hoje.slice(0, 4), m = +hoje.slice(5, 7), p2 = function (n) { return String(n).padStart(2, '0'); }, k = b.getAttribute('data-per'), de, ate = hoje;
+        if (k === 'mes') de = hoje.slice(0, 8) + '01';
+        else if (k === 'anterior') { var a = new Date(y, m - 2, 1), z = new Date(y, m - 1, 0); de = a.getFullYear() + '-' + p2(a.getMonth() + 1) + '-01'; ate = z.getFullYear() + '-' + p2(z.getMonth() + 1) + '-' + p2(z.getDate()); }
+        else if (k === 'semestre') de = y + (m <= 6 ? '-01-01' : '-07-01');
+        else de = y + '-01-01';
+        f.de.value = de; f.ate.value = ate; f.requestSubmit ? f.requestSubmit() : f.onsubmit(new Event('submit')); }; });
+      f.onsubmit = function (ev) { ev.preventDefault(); R.de = f.de.value; R.ate = f.ate.value; R.turma = f.turma.value; R.detalhe = f.detalhe.value; if (!R.de || !R.ate || R.de > R.ate) { toast('Confira o período: a data inicial deve vir antes da final.'); return; } gerarRelatorio($('#relatorio', box), al); };
+      if (R.gerado) gerarRelatorio($('#relatorio', box), al);
+    }).catch(erroGeral);
+  }
+
+  function gerarRelatorio(out, alunos) {
+    var R = ADM.rel; R.gerado = true;
+    out.innerHTML = '<p class="carregando">Gerando…</p>';
+    API.todosOsCasos().then(function (cs) {
+      var porAluno = {};
+      alunos.forEach(function (a) { porAluno[a.id] = a; });
+      var grupos = {}, totS = 0, totC = 0;
+      cs.forEach(function (c) {
+        var a = porAluno[c.aluno_id] || { nome: '(aluno removido)', turma_id: null };
+        if (R.turma && a.turma_id !== R.turma) return;
+        var ses = c.sessoes.filter(function (s) { return s.data >= R.de && s.data <= R.ate; });
+        // entra no relatório: teve sessão no período, ou estava em atendimento e já tinha começado
+        var emAtend = !c.encerrado && (!c.inicio || c.inicio <= R.ate);
+        if (!ses.length && !emAtend) return;
+        (grupos[c.aluno_id] = grupos[c.aluno_id] || { a: a, casos: [] }).casos.push({ c: c, ses: ses, ult: c.sessoes[c.sessoes.length - 1] });
+        totS += ses.length; totC++;
+      });
+      var lista = Object.keys(grupos).map(function (k) { return grupos[k]; }).sort(function (x, y) { return x.a.nome.localeCompare(y.a.nome, 'pt'); });
+      var per = dataBR(R.de).full + ' a ' + dataBR(R.ate).full;
+      var campo = function (rot, v) { return v ? '<div class="rel-campo"><span>' + rot + '</span><p>' + esc(v).replace(/\n/g, '<br>') + '</p></div>' : ''; };
+      out.innerHTML = '<div class="rel-acoes no-print"><button class="btn" type="button" data-acao="imprimir">Imprimir ou salvar em PDF</button><span class="muted">Na janela de impressão, escolha “Salvar como PDF” para guardar o arquivo.</span></div>' +
+        '<article class="relatorio"><header class="rel-cab"><p class="eyebrow">Círculo de Estudos Psicanalíticos de Juiz de Fora · Clínica escola</p><h2>Relatório dos casos em atendimento</h2><p>Período: <b>' + per + '</b>' + (R.turma ? ' · ' + esc(nomeTurma(R.turma)) : ' · todas as turmas') + '</p><p class="rel-resumo">' + lista.length + (lista.length === 1 ? ' aluno' : ' alunos') + ' · ' + totC + (totC === 1 ? ' caso' : ' casos') + ' · ' + nSessoes(totS) + ' no período</p><p class="rel-conf">Documento confidencial: contém informações clínicas. Não compartilhe fora da coordenação. Gerado em ' + dataBR(hojeISO()).full + '.</p></header>' +
+        (lista.length ? lista.map(function (g) {
+          return '<section class="rel-aluno"><h3>' + esc(g.a.nome) + ' <small>' + esc(nomeTurma(g.a.turma_id)) + '</small></h3>' + g.casos.map(function (k) {
+            var c = k.c;
+            return '<div class="rel-caso"><h4>' + esc(c.paciente) + ' <span>' + esc(idadeTxt(c.idade)) + (c.inicio ? ' · início ' + dataBR(c.inicio).full : '') + ' · ' + (c.encerrado ? 'encerrado' : 'em atendimento') + '</span></h4>' +
+              '<p class="rel-datas"><b>' + nSessoes(k.ses.length) + ' no período</b>' + (k.ses.length ? ': ' + k.ses.map(function (s) { return dataBR(s.data).full.slice(0, 5); }).join(', ') : '') + (!k.ses.length && k.ult ? ' · última sessão em ' + dataBR(k.ult.data).full : '') + '</p>' +
+              (R.detalhe === 'completo' ? (function () { var tem = function (s) { return s.sintese || s.assunto || s.escuta || s.leituras; }, com = k.ses.filter(tem), sem = k.ses.length - com.length; return com.map(function (s) { return '<div class="rel-sessao"><p class="rel-sdata">Sessão de ' + dataBR(s.data).full + '</p>' + campo('Assunto central', s.assunto) + campo('Síntese da sessão', s.sintese) + campo('Como tenho escutado o caso', s.escuta) + campo('Leituras', s.leituras) + '</div>'; }).join('') + (sem ? '<p class="rel-sem muted">' + sem + (sem === 1 ? ' sessão marcada sem registro escrito.' : ' sessões marcadas sem registro escrito.') + '</p>' : ''); })() : '') + '</div>';
+          }).join('') + '</section>';
+        }).join('') : '<p class="muted">Nenhum caso em atendimento nem sessão registrada neste período.</p>') + '</article>';
+      $('[data-acao=imprimir]', out).onclick = function () { window.print(); };
+    }).catch(function (e) { out.innerHTML = '<p class="form-msg erro">' + esc(e.message || 'Não foi possível gerar o relatório.') + '</p>'; });
   }
 
   /* ---------- início ---------- */

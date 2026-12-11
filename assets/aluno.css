@@ -190,3 +190,110 @@ label.inline select{width:auto}
 .crono-legenda .leg-online{background:#FDF4EC;border:1px solid #EFC7AA;border-left:4px solid #C2571F}
 .crono-adm tr.online td{background:#FDF4EC}
 @media (max-width:640px){.crono li.online{padding-left:8px;padding-right:8px}.crono-adm tr.online{background:#FDF4EC;border-color:#EFC7AA;border-left:4px solid #C2571F}.crono-adm tr.online td{background:none}}
+/* Clínica escola */
+.ico-clinica{flex:none}
+.btn-clinica{gap:8px}
+.clinica-card{display:flex;align-items:center;gap:16px;margin-top:22px;background:#EEF3F1;border:1px solid #C9D8D4;border-radius:8px;padding:16px 18px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}
+.clinica-card:hover{border-color:var(--accent);transform:translateX(3px);color:var(--ink)}
+.clinica-card b{display:block;font:600 19px/1.25 'Cormorant Garamond',Georgia,serif}
+.clinica-card small{display:block;color:var(--muted);font-size:13px}
+.clinica-card>span:nth-child(2){flex:1}
+.clinica-ico{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:var(--accent);color:#F1ECE4}
+.clinica-ico .ico-clinica{width:22px;height:22px}
+.sigilo{background:#EEF3F1;border-left:3px solid var(--accent);border-radius:0 6px 6px 0;padding:10px 14px;font-size:14px;color:#2E3B39;margin:0 0 24px}
+.cl-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:start}
+.casos{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.caso-card{display:grid;grid-template-columns:1fr auto;gap:2px 12px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 18px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}
+.caso-card:hover{border-color:var(--accent);transform:translateX(3px);color:var(--ink)}
+.caso-card .marrow{grid-row:1/4;grid-column:2;align-self:center}
+.caso-nome{font:600 21px/1.2 'Cormorant Garamond',Georgia,serif}
+.caso-card .muted,.caso-meta{font-size:14px}
+.caso-meta{color:var(--accent)}
+.caso-card.enc{opacity:.7}
+.casos-enc{margin-top:18px}
+.casos-enc summary{cursor:pointer;color:var(--muted);font-size:14px;margin-bottom:10px}
+.novo-caso,.sessao-form,.rel-form{display:grid;gap:14px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px}
+.novo-caso .eyebrow,.sessao-form .eyebrow,.rel-form .eyebrow{margin:0}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+textarea{font:15px/1.55 Inter,system-ui,sans-serif;color:var(--ink);background:#FBF9F5;border:1px solid #D8D1C5;border-radius:6px;padding:10px 12px;width:100%;resize:vertical;transition:border-color .2s,box-shadow .2s,background-color .2s}
+textarea:focus{outline:0;border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(33,76,80,.15)}
+.caso-dados{display:grid;grid-template-columns:2fr .7fr 1fr 1.1fr auto;gap:12px;align-items:end;margin:0 0 28px;padding-bottom:24px;border-bottom:1px solid var(--line)}
+.caso-dados input,.caso-dados select{padding:9px 10px;font-size:15px}
+.caso-dados .btn{padding:10px 16px}
+.caso-grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:36px;align-items:start}
+.cal{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 14px 10px}
+.cal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-top b{font:600 19px 'Cormorant Garamond',Georgia,serif}
+.cal-nav{background:none;border:1px solid var(--line);border-radius:6px;width:34px;height:34px;font-size:20px;line-height:1;color:var(--accent);cursor:pointer}
+.cal-nav:disabled{opacity:.3;cursor:default}
+.cal-sem,.cal-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-sem span{font-size:11px;font-weight:600;color:var(--muted);padding:4px 0}
+.dia{aspect-ratio:1;border:1px solid transparent;border-radius:50%;background:none;font:500 14px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;padding:0;transition:background-color .15s,border-color .15s}
+.dia:hover:not(:disabled){border-color:var(--accent)}
+.dia:disabled{color:#C4BDB2;cursor:default}
+.dia.hoje{border-color:#B9CCC8}
+.dia.tem{background:var(--accent);color:#F1ECE4}
+.dia.sel{box-shadow:0 0 0 2px #fff,0 0 0 4px #C2571F}
+.dia.sel:not(.tem){background:#FBE9DC}
+.cal-leg{font-size:12px;color:var(--muted);margin:8px 0 0;display:flex;align-items:center;gap:6px}
+.cal-leg .leg-tem{width:12px;height:12px;border-radius:50%;background:var(--accent);flex:none}
+.caso-total{font-size:14px;color:var(--muted);margin:14px 0 8px}
+.hist{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto;border-top:1px solid var(--line)}
+.hist button{width:100%;display:flex;gap:12px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 4px;font:14px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.hist button:hover,.hist button[aria-current]{background:#fff}
+.hist b{flex:none;font-weight:600;color:var(--accent)}
+.hist span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sessao-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.sessao-top input{width:auto;padding:8px 10px;font-size:15px}
+.sessao-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:18px}
+.sessao-vazia{background:#fff;border:1px dashed #CFC7BA;border-radius:10px;padding:26px}
+.caso-rodape{margin-top:36px;display:grid;gap:10px;justify-items:start}
+.caso-rodape .sigilo{margin:0}
+/* coordenação: clínica escola */
+.cl-marcados{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 24px}
+.cl-marcados .eyebrow{flex-basis:100%;margin:0 0 4px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}
+.chip small{color:var(--muted)}
+.rel-campos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.atalhos-periodo{font-size:14px;color:var(--muted);margin:0}
+.rel-form .btn{justify-self:start}
+.rel-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:28px 0 16px;font-size:14px}
+.relatorio{background:#fff;border:1px solid var(--line);border-radius:10px;padding:36px 40px}
+.rel-cab{border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:10px}
+.rel-cab h2{font-size:34px;margin-bottom:10px}
+.rel-cab p{margin:0 0 4px}
+.rel-resumo{font-weight:600;color:var(--accent)}
+.rel-conf{font-size:12px;color:#8A2E1E;margin-top:8px!important}
+.rel-aluno{padding-top:22px}
+.rel-aluno h3{font-size:25px;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
+.rel-aluno h3 small{font:400 14px Inter,system-ui,sans-serif;color:var(--muted)}
+.rel-caso{padding:12px 0 6px 16px;border-left:3px solid #C9D8D4;margin:12px 0}
+.rel-caso h4{margin:0;font:600 20px 'Cormorant Garamond',Georgia,serif}
+.rel-caso h4 span{font:400 14px Inter,system-ui,sans-serif;color:var(--muted)}
+.rel-datas{font-size:14px;margin:4px 0 8px}
+.rel-sessao{margin:12px 0;padding:12px 14px;background:#FBF9F5;border-radius:6px;break-inside:avoid}
+.rel-sdata{font-weight:600;font-size:14px;margin:0 0 6px;color:var(--accent)}
+.rel-campo{margin:6px 0}
+.rel-campo span{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.rel-campo p{margin:0;font-size:14.5px}
+@media (max-width:900px){
+ .cl-grid,.caso-grid{grid-template-columns:1fr;gap:28px}
+ .caso-dados{grid-template-columns:1fr 1fr}
+ .caso-dados label:first-child{grid-column:1/-1}
+ .rel-campos{grid-template-columns:1fr 1fr}
+}
+@media (max-width:640px){
+ .relatorio{padding:22px 18px}
+ .novo-caso,.sessao-form,.rel-form{padding:16px}
+ .cal{max-width:360px}
+}
+@media print{
+ body{background:#fff}
+ .site-header,.site-footer,.area-top,.mod-tabs,.no-print,.demo-banner,.toast{display:none!important}
+ .area{padding:0}
+ .relatorio{border:0;padding:0;border-radius:0}
+ .rel-sessao{background:none;border:1px solid #ddd}
+ .rel-aluno{break-before:auto}
+ .rel-caso{break-inside:avoid-page}
+}
+.rel-sem{font-size:13px;margin:4px 0}
