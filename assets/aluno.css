@@ -177,3 +177,16 @@ label.inline select{width:auto}
  .adm-textos li{gap:10px}
 }
 .adm-body,.f-mod,.tcard,.auth form{grid-template-columns:minmax(0,1fr)}.adm-body>*{min-width:0}.row>*{min-width:0}
+/* Encontros exclusivamente online */
+.selo-online{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8A3B12;background:#FBE9DC;border:1px solid #EFC7AA;border-radius:999px;padding:3px 10px 3px 8px;line-height:1.3;white-space:nowrap}
+.selo-online::before{content:"";width:7px;height:7px;border-radius:50%;background:#C2571F}
+.crono li .selo-online{margin-bottom:6px}
+.crono li.online{background:#FDF4EC;border-left:4px solid #C2571F;padding-left:12px;padding-right:12px;border-radius:0 6px 6px 0}
+.crono li.online .cdata{border-color:#EFC7AA;color:#8A3B12;background:#fff}
+.crono li.online.hoje .cdata{background:#C2571F;color:#fff;border-color:#C2571F}
+.crono-legenda{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:13px;color:var(--muted);margin:0 0 12px}
+.crono-legenda .leg{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:-8px;vertical-align:-2px}
+.crono-legenda .leg-misto{background:#fff;border:1px solid var(--line)}
+.crono-legenda .leg-online{background:#FDF4EC;border:1px solid #EFC7AA;border-left:4px solid #C2571F}
+.crono-adm tr.online td{background:#FDF4EC}
+@media (max-width:640px){.crono li.online{padding-left:8px;padding-right:8px}.crono-adm tr.online{background:#FDF4EC;border-color:#EFC7AA;border-left:4px solid #C2571F}.crono-adm tr.online td{background:none}}
