@@ -12,9 +12,16 @@
   // data e hora de agora em Brasília (as aulas seguem esse fuso, onde quer que o aluno esteja)
   function agoraBR() {
     if (DEMO) { var rel = relogioDemo(); if (rel) return { data: rel.slice(0, 10), hora: rel.slice(11, 16) }; }
-    try { var s = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo', hour12: false }); return { data: s.slice(0, 10), hora: s.slice(11, 16) }; }
-    catch (e) { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); var i = d.toISOString(); return { data: i.slice(0, 10), hora: i.slice(11, 16) }; }
+    var agora = new Date(Date.now() + DESVIO);
+    try {
+      var o = {}; FMT_BR = FMT_BR || new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      FMT_BR.formatToParts(agora).forEach(function (x) { o[x.type] = x.value; });
+      return { data: o.year + '-' + o.month + '-' + o.day, hora: (o.hour === '24' ? '00' : o.hour) + ':' + o.minute };
+    } catch (e) { // navegador sem fuso horário: Brasília é UTC-3 (sem horário de verão desde 2019)
+      var i = new Date(agora.getTime() - 3 * 3600000).toISOString(); return { data: i.slice(0, 10), hora: i.slice(11, 16) };
+    }
   }
+  var FMT_BR = null, DESVIO = 0; // DESVIO: diferença entre o relógio do aparelho e o do servidor (ms)
   function hojeISO() { return agoraBR().data; }
   /* ---------- presença nas aulas ---------- */
   function hIni(e) { return String(e.hora_inicio || '19:00').slice(0, 5); }
@@ -195,6 +202,8 @@
     function perfil(user) { return sb.from('perfis').select('*').eq('id', user.id).single().then(ok); }
     return {
       demo: false,
+      // acerta o relógio da tela pelo do servidor (celular com hora errada não esconde nem mostra o botão por engano)
+      acertarRelogio: function () { var t0 = Date.now(); return sb.rpc('hora_servidor').then(function (r) { if (!r.error && r.data) { var t1 = Date.now(), srv = new Date(r.data).getTime(); if (!isNaN(srv)) DESVIO = srv - (t0 + t1) / 2; } }, function () {}); },
       sessao: function () { return sb.auth.getSession().then(function (r) { var s = r.data && r.data.session; return s ? perfil(s.user) : null; }); },
       entrar: function (email, senha) {
         return sb.auth.signInWithPassword({ email: email, password: senha }).then(function (r) {
@@ -598,7 +607,7 @@
       if (!ms.some(function (m) { return m.id === ADM.presMod; })) {
         var comAulas = ms.filter(function (m) { return m.encontros.length; });
         var em = ms.filter(function (m) { return situacao(m, hoje) === 'andamento'; })[0] || comAulas.filter(function (m) { return m.encontros[0].data <= hoje; }).pop() || comAulas[0] || ms[0];
-        ADM.presMod = em && em.id; ADM.presAula = null;
+        ADM.presMod = em && em.id; ADM.presAula = null; ADM.presScroll = null;
       }
       var m = ms.filter(function (x) { return x.id === ADM.presMod; })[0];
       var aulas = m ? m.encontros.filter(function (e) { return !ehFeriado(e); }) : [];
@@ -639,11 +648,17 @@
       '<div class="pm-wrap"><table class="tab pres-mat"><thead><tr><th class="pm-nome">Aluno</th>' + aulas.map(function (e) { var st = estadoAula(e, ag); return '<th class="pm-h' + (st === 'aberta' ? ' agora' : '') + (e.id === ADM.presAula ? ' sel' : '') + (ehOnline(e) ? ' online' : '') + '"><button type="button" data-aula="' + e.id + '" title="' + esc('Encontro ' + num[e.id] + ': ' + (e.tema || '')) + '"><b>' + ddmm(e.data) + '</b><small>' + (st === 'aberta' ? 'agora' : 'aula ' + num[e.id]) + '</small></button></th>'; }).join('') + '<th class="pm-freq">Frequência</th></tr></thead><tbody>' +
         alunos.map(function (a) { var f = freqAluno(a); return '<tr' + (a.ativo ? '' : ' class="inativo"') + '><th class="pm-nome" scope="row">' + esc(a.nome) + (a.ativo ? '' : ' <span class="selo-fora">suspenso</span>') + '</th>' + aulas.map(function (e) { return cel(e, a); }).join('') + '<td class="pm-freq"><b>' + pct(f.n, f.d) + '</b><small>' + f.n + '/' + f.d + '</small></td></tr>'; }).join('') +
         '</tbody><tfoot><tr><th class="pm-nome" scope="row">Presentes</th>' + aulas.map(function (e) { var n = alunos.filter(function (a) { return P[e.id + '|' + a.id]; }).length; return '<td class="pm-c">' + (dadasIds[e.id] || n ? n : '') + '</td>'; }).join('') + '<td class="pm-freq"></td></tr></tfoot></table></div>' +
-      '<p class="pm-leg"><span class="pm-cel ok">✓</span> marcou presença <span class="pm-cel ok manual">✓</span> lançada pela coordenação <span class="pm-cel falta">·</span> sem presença</p>') + det;
+      '<p class="pm-leg"><span><i class="pm-cel ok">✓</i> marcou presença</span><span><i class="pm-cel ok manual">✓</i> lançada pela coordenação</span><span><i class="pm-cel falta">·</i> sem presença</span><span><i class="pm-cel pm-fut"></i> aula ainda não aconteceu</span></p>') + det;
     ligarSelTurma();
-    var wrap = $('.pm-wrap', box); if (wrap && ADM.presScroll) wrap.scrollLeft = ADM.presScroll;
+    var wrap = $('.pm-wrap', box);
+    if (wrap && ADM.presScroll != null) wrap.scrollLeft = ADM.presScroll;
+    else if (wrap) { // na primeira vez, mostra a aula mais recente (no celular a grade não cabe inteira)
+      var hs = $$('.pm-h', wrap), alvo = null; aulas.forEach(function (e, i) { if (dadasIds[e.id]) alvo = hs[i]; });
+      var nomeW = ($('.pm-nome', wrap) || {}).offsetWidth || 0;
+      if (alvo && alvo.offsetLeft + alvo.offsetWidth > wrap.clientWidth) wrap.scrollLeft = alvo.offsetLeft + alvo.offsetWidth - wrap.clientWidth + Math.max(0, Math.min(60, wrap.clientWidth - nomeW - alvo.offsetWidth));
+    }
     var redesenha = function () { ADM.presScroll = wrap ? wrap.scrollLeft : 0; admPresencas(box, true); };
-    $('#pres-mod', box).onchange = function () { ADM.presMod = this.value; ADM.presAula = null; ADM.presScroll = 0; admPresencas(box); };
+    $('#pres-mod', box).onchange = function () { ADM.presMod = this.value; ADM.presAula = null; ADM.presScroll = null; admPresencas(box); };
     $$('[data-aula]', box).forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-aula'); ADM.presAula = ADM.presAula === id ? null : id; redesenha(); }; });
     $$('[data-cel]', box).forEach(function (b) {
       b.onclick = function () {
@@ -788,7 +803,7 @@
       return API.sessao().then(function (p) {
         PERFIL = p;
         if (!p) { if (MODO === 'coordenacao') { root.innerHTML = banner() + '<div class="aviso"><h2>Entre primeiro</h2><p>Faça login na área do aluno com a conta da coordenação.</p><a class="btn" href="area-do-aluno.html">Entrar</a></div>'; ligarReiniciar(); } else telaLogin(); return; }
-        return API.turmas().then(function (ts) { TURMAS = ts; if (MODO === 'coordenacao') painelCoord(); else rotaAluno(); });
+        return Promise.all([API.turmas(), API.acertarRelogio ? API.acertarRelogio() : null]).then(function (r) { var ts = r[0]; TURMAS = ts; if (MODO === 'coordenacao') painelCoord(); else rotaAluno(); });
       });
     }).catch(erroGeral);
   }

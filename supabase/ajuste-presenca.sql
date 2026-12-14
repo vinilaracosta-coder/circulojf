@@ -32,10 +32,14 @@ language sql stable security definer set search_path = public as $$
      where e.id = eid
        and m.turma_id = public.minha_turma()          -- minha_turma() ja exige cadastro ativo
        and coalesce(e.tema, '') not ilike 'feriado%'
-       and (now() at time zone 'America/Sao_Paulo')
-           between (e.data + e.hora_inicio) and (e.data + e.hora_fim)
+       and (now() at time zone 'America/Sao_Paulo') >= (e.data + e.hora_inicio)
+       and (now() at time zone 'America/Sao_Paulo') <  (e.data + e.hora_fim)
   )
 $$;
+
+-- Hora oficial do servidor, para a tela nao depender do relogio do celular do aluno
+create or replace function public.hora_servidor() returns timestamptz
+language sql stable as $$ select now() $$;
 
 -- 4) Regras de acesso (Row Level Security)
 alter table public.presencas enable row level security;
@@ -63,6 +67,6 @@ create policy coordenacao_apaga_presenca on public.presencas for delete to authe
 revoke all on public.presencas from anon, authenticated;
 grant select, delete on public.presencas to authenticated;
 grant insert (encontro_id, aluno_id) on public.presencas to authenticated;
-grant execute on function public.presenca_aberta(uuid) to authenticated;
+grant execute on function public.presenca_aberta(uuid), public.hora_servidor() to authenticated;
 
 notify pgrst, 'reload schema';

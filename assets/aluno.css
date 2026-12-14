@@ -419,8 +419,10 @@ button.pm-cel.alerta{width:auto;padding:0 6px;font-size:12px;color:#8A2E1E;backg
 .pres-mat tfoot th,.pres-mat tfoot td{border-bottom:0;background:#FBF9F5;font-size:13px;font-weight:600;color:var(--muted)}
 .pres-mat tfoot .pm-nome{background:#FBF9F5;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .pm-leg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--muted);margin:12px 0 0}
-.pm-leg .pm-cel{width:26px;height:22px;font-size:13px;cursor:default;margin-left:8px}
-.pm-leg .pm-cel:first-child{margin-left:0}
+.pm-leg>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-right:10px}
+.pm-leg .pm-cel{width:26px;height:22px;font-size:13px;font-style:normal;cursor:default}
+.pm-leg .pm-fut{border:1px solid #ECE6DC}
+.pm-det .eyebrow{padding-right:64px}
 .pm-det{position:relative;margin:22px 0 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px 22px}
 .pm-det h3{margin:6px 0 4px}
 .pm-fechar{position:absolute;top:16px;right:20px;font-size:14px}
@@ -446,3 +448,7 @@ button.pm-cel.alerta{width:auto;padding:0 6px;font-size:12px;color:#8A2E1E;backg
 .adm-bar label.inline{max-width:100%;min-width:0}
 #pres-mod{max-width:100%;min-width:0;text-overflow:ellipsis}
 @media (max-width:640px){.adm-bar label.inline:has(#pres-mod){width:100%}.adm-bar label.inline:has(#pres-mod) select{flex:1;width:0}}
+@media (max-width:640px){
+ .f-enc label.hora{display:grid;gap:4px;flex:1 1 calc(50% - 5px)}
+ .f-enc label.hora input{width:100%;min-width:0}
+}
