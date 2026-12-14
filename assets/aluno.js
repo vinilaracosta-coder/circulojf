@@ -9,7 +9,32 @@
   function uid() { return 'id' + Math.random().toString(36).slice(2, 10); }
   var MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
   function dataBR(iso) { var p = iso.split('-'); return { d: p[2], m: MESES[+p[1] - 1], a: p[0], full: p[2] + '/' + p[1] + '/' + p[0] }; }
-  function hojeISO() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+  // data e hora de agora em Brasília (as aulas seguem esse fuso, onde quer que o aluno esteja)
+  function agoraBR() {
+    if (DEMO) { var rel = relogioDemo(); if (rel) return { data: rel.slice(0, 10), hora: rel.slice(11, 16) }; }
+    try { var s = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo', hour12: false }); return { data: s.slice(0, 10), hora: s.slice(11, 16) }; }
+    catch (e) { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); var i = d.toISOString(); return { data: i.slice(0, 10), hora: i.slice(11, 16) }; }
+  }
+  function hojeISO() { return agoraBR().data; }
+  /* ---------- presença nas aulas ---------- */
+  function hIni(e) { return String(e.hora_inicio || '19:00').slice(0, 5); }
+  function hFim(e) { return String(e.hora_fim || '22:00').slice(0, 5); }
+  function hTxt(h) { var p = h.split(':'); return +p[0] + 'h' + (p[1] !== '00' ? p[1] : ''); }
+  function horario(e) { return hTxt(hIni(e)) + ' às ' + hTxt(hFim(e)); }
+  function horarioPadrao(e) { return hIni(e) === '19:00' && hFim(e) === '22:00'; }
+  var SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+  function diaSemana(iso) { return SEMANA[new Date(iso + 'T12:00:00').getDay()]; }
+  function ehFeriado(e) { return /^\s*feriado/i.test(e.tema || ''); }
+  // 'feriado' | 'futura' (outro dia) | 'antes' (hoje, antes do horário) | 'aberta' | 'encerrada'
+  function estadoAula(e, ag) {
+    ag = ag || agoraBR();
+    if (ehFeriado(e)) return 'feriado';
+    if (e.data > ag.data) return 'futura';
+    if (e.data < ag.data) return 'encerrada';
+    return ag.hora < hIni(e) ? 'antes' : ag.hora < hFim(e) ? 'aberta' : 'encerrada';
+  }
+  function horaMarcada(p) { try { return new Date(p.marcada_em).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).replace(':', 'h'); } catch (e) { return ''; } }
+  function pct(a, b) { return b ? Math.round(100 * a / b) + '%' : '—'; }
   function videoId(v) { if (!v) return ''; v = String(v).trim(); var m = v.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : (/^[A-Za-z0-9_-]{11}$/.test(v) ? v : ''); }
   function ehOnline(e) { return !!e && e.modalidade === 'online'; }
   var SELO_ONLINE = '<span class="selo-online">Exclusivamente online</span>';
@@ -22,7 +47,7 @@
   var TITULOS = ['O surgimento da psicanálise e a metapsicologia freudiana', 'Psicopatologia psicanalítica', 'Teoria da técnica', 'Psicanálise e cultura', 'Metapsicologias pós-freudianas', 'Tópicos de aprofundamento em psicanálise'];
 
   /* ---------- modo demonstração (dados de exemplo no navegador) ---------- */
-  var KEY = 'circulo-area-demo-v6';
+  var KEY = 'circulo-area-demo-v7';
   var PROFS = ['Cícero Villela', 'Otávio Pacheco', 'Vinícius Lara'];
   function quartas(inicio, n) { var d = new Date(inicio + 'T12:00:00'), out = []; while (d.getDay() !== 3) d.setDate(d.getDate() + 1); for (var i = 0; i < n; i++) { out.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 7); } return out; }
   var TEMAS = {
@@ -70,7 +95,7 @@
         modulos.push({ id: mid, turma_id: t.id, numero: n, titulo: TITULOS[n - 1], descricao: '20 encontros · 60 horas · quartas-feiras, 19h às 22h', playlist: n <= atual[t.id] ? 'PLxxxxDEMO' + n : '' });
         if (n === atual[t.id]) {
           var temas = TEMAS[n] || TEMAS[1], ini = new Date('2026-12-16T12:00:00'); ini.setDate(ini.getDate() - 7 * (temas.length - 2)); var datas = quartas(ini.toISOString().slice(0, 10), temas.length + 1);
-          datas.forEach(function (d, i) { var tm = temas[i] || ['Encerramento do módulo e discussão de casos', 'Retomada das leituras do módulo.'], eid = uid(); encontros.push({ id: eid, modulo_id: mid, data: d, tema: tm[0], professor: PROFS[i % 3], modalidade: (i % 4 === 2 ? 'online' : 'misto'), leitura: tm[1], video: d < '2026-12-10' ? 'https://youtu.be/DEMOvideo' + String(i).padStart(2, '0') : '' }); if (temas[i]) textos.push({ id: uid(), modulo_id: mid, encontro_id: eid, titulo: tm[1], url: '#', ordem: i }); });
+          datas.forEach(function (d, i) { var tm = temas[i] || ['Encerramento do módulo e discussão de casos', 'Retomada das leituras do módulo.'], eid = uid(); encontros.push({ id: eid, modulo_id: mid, data: d, tema: tm[0], professor: PROFS[i % 3], hora_inicio: '19:00', hora_fim: '22:00', modalidade: (i % 4 === 2 ? 'online' : 'misto'), leitura: tm[1], video: d < '2026-12-10' ? 'https://youtu.be/DEMOvideo' + String(i).padStart(2, '0') : '' }); if (temas[i]) textos.push({ id: uid(), modulo_id: mid, encontro_id: eid, titulo: tm[1], url: '#', ordem: i }); });
         } else if (n < atual[t.id]) {
           textos.push({ id: uid(), modulo_id: mid, encontro_id: null, titulo: 'Bibliografia do módulo ' + n + ' (PDF)', url: '#', ordem: 0 });
         }
@@ -85,13 +110,26 @@
       { id: 'c1', nome: 'Coordenação (demonstração)', email: 'coordenacao@exemplo.com', turma_id: 't26', papel: 'coordenacao', ativo: true }
     ];
     var cl = seedClinica();
-    return { turmas: turmas, modulos: modulos, encontros: encontros, textos: textos, perfis: perfis, casos: cl.casos, sessoes: cl.sessoes, sessao: null };
+    // presenças de exemplo nas aulas que já aconteceram (algumas faltas; uma lançada pela coordenação)
+    var presencas = [], turmaDoMod = {};
+    modulos.forEach(function (m) { turmaDoMod[m.id] = m.turma_id; });
+    encontros.forEach(function (e, k) {
+      if (e.data >= '2026-12-14') return;
+      perfis.forEach(function (p, j) {
+        if (p.papel !== 'aluno' || p.turma_id !== turmaDoMod[e.modulo_id] || (k + j) % 5 === 0) return;
+        var manual = (k + j) % 7 === 0;
+        presencas.push({ id: uid(), encontro_id: e.id, aluno_id: p.id, marcada_em: e.data + 'T' + (manual ? '23:10' : '19:' + String(10 + (k * 7 + j * 3) % 40)) + ':00-03:00', registrada_por: manual ? 'c1' : p.id });
+      });
+    });
+    return { turmas: turmas, modulos: modulos, encontros: encontros, textos: textos, perfis: perfis, casos: cl.casos, sessoes: cl.sessoes, presencas: presencas, sessao: null, relogio: null };
   }
   // guarda no localStorage; se o navegador bloquear (ex.: prévia), usa window.name, que sobrevive à troca de página
   function lerBruto() { try { var v = localStorage.getItem(KEY); if (v) return v; } catch (e) {} try { var n = JSON.parse(window.name || '{}'); return n[KEY] || null; } catch (e) { return null; } }
   function load() { try { var d = JSON.parse(lerBruto()); if (d && d.turmas) return d; } catch (e) {} var s = seed(); save(s); return s; }
   function save(d) { var j = JSON.stringify(d); try { localStorage.setItem(KEY, j); } catch (e) {} try { var n = {}; try { n = JSON.parse(window.name || '{}') || {}; } catch (e) {} n[KEY] = j; window.name = JSON.stringify(n); } catch (e) {} }
 
+  function relogioDemo() { try { var d = JSON.parse(lerBruto()); return d && d.relogio; } catch (e) { return null; } }
+  function erroPresenca(msg) { var e = new Error(msg); e.presenca = true; return e; }
   function comSessoes(c, d) { return Object.assign({}, c, { sessoes: d.sessoes.filter(function (s) { return s.caso_id === c.id; }).sort(function (a, b) { return a.data < b.data ? -1 : 1; }) }); }
   var Demo = {
     demo: true,
@@ -131,6 +169,21 @@
     salvarSessao: function (s) { var d = load(); if (s.id) d.sessoes.forEach(function (x) { if (x.id === s.id) Object.assign(x, s); }); else { s.id = uid(); d.sessoes.push(s); } save(d); return Promise.resolve(s); },
     apagarSessao: function (id) { var d = load(); d.sessoes = d.sessoes.filter(function (x) { return x.id !== id; }); save(d); return Promise.resolve(); },
     todosOsCasos: function () { var d = load(); return Promise.resolve(d.casos.map(function (c) { return comSessoes(c, d); })); },
+    minhasPresencas: function (alunoId) { return Promise.resolve(load().presencas.filter(function (p) { return p.aluno_id === alunoId; })); },
+    // na demonstração, as mesmas regras que o Supabase aplica no servidor
+    marcarPresenca: function (eid) {
+      var d = load(), me = d.perfis.filter(function (p) { return p.id === d.sessao; })[0], e = d.encontros.filter(function (x) { return x.id === eid; })[0];
+      var m = e && d.modulos.filter(function (x) { return x.id === e.modulo_id; })[0];
+      if (!me || !me.ativo || !m || m.turma_id !== me.turma_id || estadoAula(e) !== 'aberta') return Promise.reject(erroPresenca('A marcação de presença só fica aberta no dia da aula, durante o horário dela.'));
+      if (d.presencas.some(function (p) { return p.encontro_id === eid && p.aluno_id === me.id; })) return Promise.reject(erroPresenca('Sua presença nesta aula já estava registrada.'));
+      var p = { id: uid(), encontro_id: eid, aluno_id: me.id, marcada_em: new Date().toISOString(), registrada_por: me.id };
+      if (d.relogio) p.marcada_em = d.relogio + ':00-03:00';
+      d.presencas.push(p); save(d); return Promise.resolve(p);
+    },
+    presencasDe: function (ids) { return Promise.resolve(load().presencas.filter(function (p) { return ids.indexOf(p.encontro_id) >= 0; })); },
+    lancarPresenca: function (eid, alunoId) { var d = load(); if (!d.presencas.some(function (p) { return p.encontro_id === eid && p.aluno_id === alunoId; })) d.presencas.push({ id: uid(), encontro_id: eid, aluno_id: alunoId, marcada_em: new Date().toISOString(), registrada_por: d.sessao }); save(d); return Promise.resolve(); },
+    apagarPresenca: function (eid, alunoId) { var d = load(); d.presencas = d.presencas.filter(function (p) { return !(p.encontro_id === eid && p.aluno_id === alunoId); }); save(d); return Promise.resolve(); },
+    simularRelogio: function (v) { var d = load(); d.relogio = v || null; save(d); },
     reiniciar: function () { try { localStorage.removeItem(KEY); } catch (e) {} window.name = ''; }
   };
 
@@ -173,7 +226,7 @@
         });
       },
       salvarModulo: function (m) { return sb.from('modulos').update({ titulo: m.titulo, descricao: m.descricao, playlist: m.playlist }).eq('id', m.id).then(ok); },
-      salvarEncontro: function (e) { var c = { modulo_id: e.modulo_id, data: e.data, tema: e.tema, professor: e.professor || null, modalidade: e.modalidade === 'online' ? 'online' : 'misto', leitura: e.leitura, video: e.video || null }; return (e.id ? sb.from('encontros').update(c).eq('id', e.id) : sb.from('encontros').insert(c)).then(ok); },
+      salvarEncontro: function (e) { var c = { modulo_id: e.modulo_id, data: e.data, tema: e.tema, professor: e.professor || null, modalidade: e.modalidade === 'online' ? 'online' : 'misto', hora_inicio: e.hora_inicio || '19:00', hora_fim: e.hora_fim || '22:00', leitura: e.leitura, video: e.video || null }; return (e.id ? sb.from('encontros').update(c).eq('id', e.id) : sb.from('encontros').insert(c)).then(ok); },
       apagarEncontro: function (id) { return sb.from('encontros').delete().eq('id', id).then(ok); },
       salvarTexto: function (t, arquivo, turmaId) {
         var ins = function (path) { return sb.from('textos').insert({ modulo_id: t.modulo_id, encontro_id: t.encontro_id || null, titulo: t.titulo, arquivo: path || null, url: path ? null : (t.url || null) }).then(ok); };
@@ -187,6 +240,17 @@
       salvarSessao: function (s) { var f = { caso_id: s.caso_id, data: s.data, sintese: s.sintese || null, assunto: s.assunto || null, escuta: s.escuta || null, leituras: s.leituras || null }; return (s.id ? sb.from('sessoes').update(f).eq('id', s.id) : sb.from('sessoes').insert(f)).select().single().then(ok); },
       apagarSessao: function (id) { return sb.from('sessoes').delete().eq('id', id).then(ok); },
       todosOsCasos: function () { return sb.from('casos').select('*, sessoes(*)').order('criado_em').then(ok).then(ordenaSessoes); },
+      minhasPresencas: function (alunoId) { return sb.from('presencas').select('encontro_id, aluno_id, marcada_em, registrada_por').eq('aluno_id', alunoId).then(ok); },
+      // o servidor (RLS) só aceita a presença do próprio aluno, na aula da turma dele, no dia e no horário da aula
+      marcarPresenca: function (eid) {
+        return sb.from('presencas').insert({ encontro_id: eid }).select('encontro_id, aluno_id, marcada_em, registrada_por').single().then(function (r) {
+          if (r.error) throw erroPresenca(r.error.code === '23505' ? 'Sua presença nesta aula já estava registrada.' : r.error.code === '42501' ? 'A marcação de presença só fica aberta no dia da aula, durante o horário dela.' : (r.error.message || 'Não foi possível registrar a presença.'));
+          return r.data;
+        });
+      },
+      presencasDe: function (ids) { return ids.length ? sb.from('presencas').select('encontro_id, aluno_id, marcada_em, registrada_por').in('encontro_id', ids).then(ok) : Promise.resolve([]); },
+      lancarPresenca: function (eid, alunoId) { return sb.from('presencas').insert({ encontro_id: eid, aluno_id: alunoId }).then(function (r) { if (r.error && r.error.code !== '23505') throw r.error; }); },
+      apagarPresenca: function (eid, alunoId) { return sb.from('presencas').delete().eq('encontro_id', eid).eq('aluno_id', alunoId).then(ok); },
       apagarTexto: function (id) {
         return sb.from('textos').select('arquivo').eq('id', id).single().then(ok).then(function (t) {
           return (t.arquivo ? sb.storage.from('textos').remove([t.arquivo]) : Promise.resolve()).then(function () { return sb.from('textos').delete().eq('id', id).then(ok); });
@@ -212,7 +276,12 @@
   var MODO = root.getAttribute('data-modo'); // 'aluno' | 'coordenacao'
   var API, PERFIL, TURMAS = [];
 
-  function banner() { return DEMO ? '<div class="demo-banner"><b>Modo demonstração.</b> Dados de exemplo, salvos só neste navegador. <button type="button" class="linkish" data-acao="reiniciar">Recomeçar a demonstração</button></div>' : ''; }
+  function banner() {
+    if (!DEMO) return '';
+    var rel = relogioDemo(), relogio = rel ? '<span class="demo-relogio">Relógio simulado: ' + diaSemana(rel.slice(0, 10)) + ', ' + dataBR(rel.slice(0, 10)).full + ', ' + hTxt(rel.slice(11, 16)) + '. <button type="button" class="linkish" data-relogio="">Voltar ao horário real</button></span>'
+      : '<button type="button" class="linkish" data-relogio="2026-12-16T20:00">Simular quarta, 16/12, 20h (aula aberta para marcar presença)</button>';
+    return '<div class="demo-banner"><b>Modo demonstração.</b> Dados de exemplo, salvos só neste navegador. <button type="button" class="linkish" data-acao="reiniciar">Recomeçar a demonstração</button>' + relogio + '</div>';
+  }
   function msg(el, texto, tipo) { el.innerHTML = texto ? '<p class="form-msg ' + (tipo || 'erro') + '">' + esc(texto) + '</p>' : ''; }
 
   function telaLogin(aba) {
@@ -243,7 +312,10 @@
     var first = $('input', f); if (first && aba !== 'entrar') first.focus();
   }
 
-  function ligarReiniciar() { var r = $('[data-acao=reiniciar]', root); if (r) r.onclick = function () { Demo.reiniciar(); location.reload(); }; }
+  function ligarReiniciar() {
+    var r = $('[data-acao=reiniciar]', root); if (r) r.onclick = function () { Demo.reiniciar(); location.reload(); };
+    $$('[data-relogio]', root).forEach(function (b) { b.onclick = function () { Demo.simularRelogio(b.getAttribute('data-relogio')); if (!PERFIL) telaLogin(); else if (MODO === 'coordenacao') painelCoord(); else rotaAluno(); }; });
+  }
 
   function situacao(m, hoje) {
     var e = m.encontros; if (!e.length) return m.textos.length || m.playlist ? 'concluido' : 'embreve';
@@ -269,26 +341,78 @@
   function listaArquivos(ts) { return '<ul class="textos">' + ts.map(function (t) { return '<li><button data-texto="' + t.id + '"><span class="ico" aria-hidden="true">PDF</span><span>' + esc(t.titulo) + '</span><span class="marrow" aria-hidden="true">↗</span></button></li>'; }).join('') + '</ul>'; }
   function nomeTurma(id) { var t = TURMAS.filter(function (x) { return x.id === id; })[0]; return t ? t.nome : ''; }
 
+  /* presença: aluno */
+  function carregaPres() {
+    if (PERFIL.papel !== 'aluno' || !API.minhasPresencas) return Promise.resolve(null);
+    return API.minhasPresencas(PERFIL.id).then(function (ps) { var m = {}; ps.forEach(function (p) { m[p.encontro_id] = p; }); return m; }).catch(function () { return null; });
+  }
+  function porCoord(p) { return p.registrada_por && p.registrada_por !== p.aluno_id; }
+  function presencaProx(e) {
+    var P = window.__PRES; if (!P) return '';
+    var st = estadoAula(e), p = P[e.id];
+    if (st === 'feriado') return '';
+    if (p) return '<p class="pres-ok">✓ Presença registrada' + (horaMarcada(p) && !porCoord(p) ? ' às ' + horaMarcada(p) : '') + '</p>';
+    if (st === 'aberta') return '<div class="pres-box"><button class="btn pres-btn" data-presenca="' + e.id + '">✓ Marcar minha presença</button><p class="muted">Aula em andamento. A marcação fica aberta até ' + hTxt(hFim(e)) + '.</p></div>';
+    if (st === 'antes') return '<p class="pres-info">A marcação de presença abre hoje às ' + hTxt(hIni(e)) + '.</p>';
+    if (st === 'encerrada') return '<p class="pres-info">A marcação de presença desta aula foi encerrada às ' + hTxt(hFim(e)) + '. Se você esteve na aula, fale com a coordenação.</p>';
+    return '<p class="pres-info">A presença é marcada aqui, no dia da aula, das ' + horario(e) + '.</p>';
+  }
+  function presencaCrono(e) {
+    var P = window.__PRES; if (!P) return '';
+    var st = estadoAula(e), p = P[e.id];
+    if (st === 'feriado' || st === 'futura') return '';
+    if (p) return '<p class="pres-tag ok">✓ Presente' + (porCoord(p) ? ' <span>· lançada pela coordenação</span>' : '') + '</p>';
+    if (st === 'aberta') return '<p class="pres-acao"><button class="btn pres-btn" data-presenca="' + e.id + '">✓ Marcar minha presença</button><span class="muted">até ' + hTxt(hFim(e)) + '</span></p>';
+    if (st === 'antes') return '<p class="pres-tag">Marcação de presença abre às ' + hTxt(hIni(e)) + '</p>';
+    return '<p class="pres-tag falta">Presença não registrada</p>';
+  }
+  function frequencia(m) {
+    var P = window.__PRES; if (!P) return '';
+    var ag = agoraBR(), dadas = m.encontros.filter(function (e) { var st = estadoAula(e, ag); return st === 'encerrada' || ((st === 'aberta' || st === 'antes') && P[e.id]); });
+    if (!dadas.length) return '';
+    var n = dadas.filter(function (e) { return P[e.id]; }).length;
+    return '<p class="freq"><span>Sua frequência neste módulo</span><b>' + n + ' de ' + dadas.length + (dadas.length === 1 ? ' aula' : ' aulas') + '</b><span class="freq-pct">' + pct(n, dadas.length) + '</span></p>';
+  }
+  function ligarPresenca() {
+    $$('[data-presenca]', root).forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-presenca'); b.disabled = true; b.textContent = 'Registrando…';
+        API.marcarPresenca(id).then(function (p) { window.__PRES[id] = p; toast('Presença registrada. Bom encontro!'); rotaAluno(); })
+          .catch(function (e) { toast(e.message || 'Não foi possível registrar a presença.'); carregaPres().then(function (m) { window.__PRES = m; rotaAluno(); }); });
+      };
+    });
+  }
+  // a tela se atualiza sozinha quando a marcação abre ou fecha (ex.: aluno com a página aberta às 18h59)
+  var SIG = '';
+  function assinaturaHoje() { var ag = agoraBR(); return (window.__MS || []).map(function (m) { return m.encontros.filter(function (e) { return e.data === ag.data; }).map(function (e) { return e.id + estadoAula(e, ag); }).join(','); }).join('|') + ag.data; }
+  setInterval(function () {
+    if (MODO === 'coordenacao' || !PERFIL || !window.__MS || window.__PRES == null) return;
+    var h = location.hash.replace('#', ''); if (h && h.indexOf('modulo/') !== 0) return;
+    var a = assinaturaHoje(); if (a !== SIG) { SIG = a; rotaAluno(); }
+  }, 20000);
+
   function painelAluno(turmaId) {
-    turmaId = turmaId || turmaVista();
+    turmaId = turmaId || turmaVista(); TELA_MOD = null;
     root.innerHTML = '<p class="carregando">Carregando…</p>';
-    API.modulos(turmaId).then(function (ms) {
+    Promise.all([API.modulos(turmaId), carregaPres()]).then(function (r) {
+      var ms = r[0]; window.__PRES = r[1];
       var hoje = hojeISO(), prox = [], atual = null;
       ms.forEach(function (m) { m.sit = situacao(m, hoje); if (m.sit === 'andamento' && !atual) atual = m; m.encontros.forEach(function (e) { if (e.data >= hoje) prox.push({ e: e, m: m }); }); });
       prox.sort(function (a, b) { return a.e.data < b.e.data ? -1 : 1; });
       var p = prox[0];
       root.innerHTML = cabecalho() +
         '<div class="area-grid"><section class="proximo">' + (p
-          ? '<p class="eyebrow">Próximo encontro</p><div class="prox-data"><span class="dia">' + dataBR(p.e.data).d + '</span><span class="mes">' + dataBR(p.e.data).m + '</span></div><h2>' + esc(p.e.tema || 'Encontro') + '</h2>' + (p.e.professor ? '<p class="prof">com ' + esc(p.e.professor) + '</p>' : '') + (ehOnline(p.e) ? '<p>' + SELO_ONLINE + '</p>' : '') + '<p class="muted">Módulo ' + p.m.numero + ' · quarta-feira, 19h às 22h' + (ehOnline(p.e) ? ' · só online' : ' · presencial e online') + '</p>' + (p.e.leitura ? '<p class="leitura"><span>Leitura</span>' + esc(p.e.leitura) + '</p>' : '') + '<button class="btn" data-mod="' + p.m.id + '">Abrir o módulo ' + p.m.numero + ' →</button>'
+          ? '<p class="eyebrow">Próximo encontro</p><div class="prox-data"><span class="dia">' + dataBR(p.e.data).d + '</span><span class="mes">' + dataBR(p.e.data).m + '</span></div><h2>' + esc(p.e.tema || 'Encontro') + '</h2>' + (p.e.professor ? '<p class="prof">com ' + esc(p.e.professor) + '</p>' : '') + (ehOnline(p.e) ? '<p>' + SELO_ONLINE + '</p>' : '') + '<p class="muted">Módulo ' + p.m.numero + ' · ' + diaSemana(p.e.data) + ', ' + horario(p.e) + (ehOnline(p.e) ? ' · só online' : ' · presencial e online') + '</p>' + presencaProx(p.e) + (p.e.leitura ? '<p class="leitura"><span>Leitura</span>' + esc(p.e.leitura) + '</p>' : '') + '<button class="btn" data-mod="' + p.m.id + '">Abrir o módulo ' + p.m.numero + ' →</button>'
           : '<p class="eyebrow">Próximo encontro</p><h2>Sem encontros agendados</h2><p class="muted">O cronograma aparecerá aqui assim que a coordenação publicar.</p>') +
         '</section><section><p class="eyebrow">' + (PERFIL.papel === 'coordenacao' ? 'Módulos da ' + esc(nomeTurma(turmaVista())) : 'Módulos da sua turma') + '</p><ol class="mods">' + ms.map(function (m) {
           return '<li class="mod ' + m.sit + '"><button data-mod="' + m.id + '"' + (m.sit === 'embreve' && !m.encontros.length && !m.textos.length ? ' disabled' : '') + '><span class="mnum">' + String(m.numero).padStart(2, '0') + '</span><span class="mtit">' + esc(m.titulo) + '<small>' + ROTULO[m.sit] + (m.encontros.length ? ' · ' + m.encontros.length + (m.encontros.length === 1 ? ' encontro' : ' encontros') : '') + (m.textos.length ? ' · ' + m.textos.length + (m.textos.length === 1 ? ' texto' : ' textos') : '') + (m.playlist ? ' · vídeos' : '') + '</small></span><span class="marrow" aria-hidden="true">→</span></button></li>';
         }).join('') + '</ol>' + (PERFIL.clinica ? '<a class="clinica-card" href="#clinica"><span class="clinica-ico">' + ICO_CLINICA + '</span><span><b>Clínica escola</b><small>Prontuários dos seus casos em atendimento</small></span><span class="marrow" aria-hidden="true">→</span></a>' : '') + '</section></div>';
       $$('[data-mod]', root).forEach(function (b) { b.onclick = function () { location.hash = 'modulo/' + b.getAttribute('data-mod'); }; });
-      ligarComuns(); window.__MS = ms;
+      window.__MS = ms; SIG = assinaturaHoje(); ligarComuns(); ligarPresenca();
     }).catch(erroGeral);
   }
 
+  var TELA_MOD = null;
   function telaModulo(id) {
     var abrir = function (ms) {
       var m = ms.filter(function (x) { return x.id === id; })[0]; if (!m) { location.hash = ''; return; }
@@ -298,21 +422,23 @@
       root.innerHTML = cabecalho('Módulo ' + m.numero) +
         '<p><button class="linkish voltar" data-acao="voltar">← Todos os módulos</button></p><h2 class="mod-titulo">' + esc(m.titulo) + '</h2>' + (m.descricao ? '<p class="muted">' + esc(m.descricao) + '</p>' : '') +
         '<nav class="mod-tabs" role="tablist"><button role="tab" aria-selected="' + (aba === 'crono') + '" data-t="crono">Cronograma</button><button role="tab" aria-selected="' + (aba === 'textos') + '" data-t="textos">Textos <span class="n">' + m.textos.length + '</span></button><button role="tab" aria-selected="' + (aba === 'videos') + '" data-t="videos">Vídeos' + (nVid ? ' <span class="n">' + nVid + '</span>' : '') + '</button></nav>' +
-        '<div class="mod-panel" data-p="crono"' + (aba === 'crono' ? '' : ' hidden') + '>' + (m.encontros.length ? (m.encontros.some(ehOnline) ? '<p class="crono-legenda"><span class="leg leg-misto"></span>Presencial e online <span class="leg leg-online"></span>Exclusivamente online</p>' : '') + '<ol class="crono">' + m.encontros.map(function (e, i) { var d = dataBR(e.data), cls = (e.data < hoje ? 'passado' : (e.data === hoje ? 'hoje' : '')) + (ehOnline(e) ? ' online' : ''); return '<li class="' + cls + '"><div class="cdata"><b>' + d.d + '</b>' + d.m + '</div><div>' + (ehOnline(e) ? SELO_ONLINE : '') + '<p class="ctema"><span class="muted">Encontro ' + (i + 1) + ' · </span>' + esc(e.tema || '') + '</p>' + (e.professor ? '<p class="cprof">Professor(a): ' + esc(e.professor) + '</p>' : '') + (e.leitura ? '<p class="cleit">' + esc(e.leitura) + '</p>' : '') + (textosDaAula(m, e.id).length ? listaArquivos(textosDaAula(m, e.id)) : '') + '</div></li>'; }).join('') + '</ol>' : '<p class="muted">O cronograma deste módulo ainda não foi publicado.</p>') + '</div>' +
+        '<div class="mod-panel" data-p="crono"' + (aba === 'crono' ? '' : ' hidden') + '>' + frequencia(m) + (m.encontros.length ? (m.encontros.some(ehOnline) ? '<p class="crono-legenda"><span class="leg leg-misto"></span>Presencial e online <span class="leg leg-online"></span>Exclusivamente online</p>' : '') + '<ol class="crono">' + m.encontros.map(function (e, i) { var d = dataBR(e.data), cls = (e.data < hoje ? 'passado' : (e.data === hoje ? 'hoje' : '')) + (ehOnline(e) ? ' online' : ''); return '<li class="' + cls + '"><div class="cdata"><b>' + d.d + '</b>' + d.m + '</div><div>' + (ehOnline(e) ? SELO_ONLINE : '') + '<p class="ctema"><span class="muted">Encontro ' + (i + 1) + ' · </span>' + esc(e.tema || '') + '</p>' + (e.professor ? '<p class="cprof">Professor(a): ' + esc(e.professor) + '</p>' : '') + (horarioPadrao(e) || ehFeriado(e) ? '' : '<p class="cprof">Horário: ' + horario(e) + '</p>') + (e.leitura ? '<p class="cleit">' + esc(e.leitura) + '</p>' : '') + (textosDaAula(m, e.id).length ? listaArquivos(textosDaAula(m, e.id)) : '') + presencaCrono(e) + '</div></li>'; }).join('') + '</ol>' : '<p class="muted">O cronograma deste módulo ainda não foi publicado.</p>') + '</div>' +
         '<div class="mod-panel" data-p="textos"' + (aba === 'textos' ? '' : ' hidden') + '>' + (m.textos.length ? m.encontros.concat([{ id: null }]).map(function (e) { var ts = textosDaAula(m, e.id); return ts.length ? '<h3 class="aula-tit">' + esc(rotuloAula(m, e.id)) + (e.tema ? ' <span class="muted">· ' + esc(e.tema) + '</span>' : '') + '</h3>' + listaArquivos(ts) : ''; }).join('') : '<p class="muted">Nenhum texto publicado ainda.</p>') + '</div>' +
         '<div class="mod-panel" data-p="videos"' + (aba === 'videos' ? '' : ' hidden') + '>' + video + '</div>';
       $$('.mod-tabs [data-t]', root).forEach(function (b) { b.onclick = function () { $$('.mod-tabs [data-t]', root).forEach(function (x) { x.setAttribute('aria-selected', x === b); }); $$('.mod-panel', root).forEach(function (p) { p.hidden = p.getAttribute('data-p') !== b.getAttribute('data-t'); }); }; });
       $$('[data-texto]', root).forEach(function (b) { b.onclick = function () { API.abrirTexto(m.textos.filter(function (t) { return t.id === b.getAttribute('data-texto'); })[0]); }; });
       $$('[data-video]', root).forEach(function (b) { b.onclick = function () { var box = b.closest('li').querySelector('.vplayer'), abrir = box.hidden; $$('.vplayer', root).forEach(function (x) { x.hidden = true; x.innerHTML = ''; }); $$('[data-video]', root).forEach(function (x) { x.setAttribute('aria-expanded', 'false'); x.textContent = '▶ Assistir'; }); if (!abrir) return; box.hidden = false; b.setAttribute('aria-expanded', 'true'); b.textContent = 'Fechar'; box.innerHTML = DEMO ? '<div class="video-ph"><p><b>Vídeo do encontro</b><br>No site real, o vídeo não listado do YouTube toca aqui.</p></div>' : '<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/' + b.getAttribute('data-video') + '?rel=0" title="Vídeo do encontro" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'; }; });
       $('[data-acao=voltar]', root).onclick = function () { location.hash = ''; };
-      ligarComuns(); window.scrollTo(0, 0);
+      SIG = assinaturaHoje(); ligarComuns(); ligarPresenca();
+      if (TELA_MOD !== id) { TELA_MOD = id; window.scrollTo(0, 0); }
     };
-    if (window.__MS) abrir(window.__MS); else API.modulos(turmaVista()).then(function (ms) { window.__MS = ms; abrir(ms); }).catch(erroGeral);
+    if (window.__MS && window.__PRES !== undefined) abrir(window.__MS);
+    else Promise.all([window.__MS ? window.__MS : API.modulos(turmaVista()), carregaPres()]).then(function (r) { window.__MS = r[0]; window.__PRES = r[1]; abrir(r[0]); }).catch(erroGeral);
   }
 
   function ligarComuns() {
     var vt = $('#ver-turma', root); if (vt) vt.onchange = function () { location.href = location.pathname + '?turma=' + vt.value; };
-    var s = $('[data-acao=sair]', root); if (s) s.onclick = function () { API.sair().then(function () { PERFIL = null; window.__MS = null; location.hash = ''; telaLogin(); }); };
+    var s = $('[data-acao=sair]', root); if (s) s.onclick = function () { API.sair().then(function () { PERFIL = null; window.__MS = null; window.__PRES = undefined; location.hash = ''; telaLogin(); }); };
     ligarReiniciar();
   }
   function erroGeral(e) { root.innerHTML = banner() + '<div class="aviso"><h2>Não foi possível carregar</h2><p>' + esc(e && e.message || 'Tente novamente em instantes.') + '</p><a class="btn" href="">Tentar de novo</a></div>'; }
@@ -404,11 +530,11 @@
     if (h.indexOf('clinica') === 0) ADM.aba = 'clinica'; else if (ADM.aba === 'clinica') ADM.aba = 'turmas';
     if (!ADM.turma) { var q = new URLSearchParams(location.search).get('turma'); ADM.turma = TURMAS.some(function (t) { return t.id === q; }) ? q : (PERFIL.turma_id || (TURMAS[0] && TURMAS[0].id)); }
     root.innerHTML = banner() + '<div class="area-top"><div><p class="eyebrow">Coordenação</p><h1>Painel da Formação</h1></div><div class="area-acoes"><a class="btn ghost" href="area-do-aluno.html?turma=' + ADM.turma + '">Ver como aluno · ' + esc(nomeTurma(ADM.turma)) + '</a><button class="btn ghost" data-acao="sair">Sair</button></div></div>' +
-      '<nav class="mod-tabs adm-tabs" role="tablist">' + [['turmas', 'Turmas'], ['modulos', 'Módulos e cronograma'], ['alunos', 'Alunos'], ['clinica', 'Clínica escola']].map(function (a) { return '<button role="tab" data-adm="' + a[0] + '" aria-selected="' + (ADM.aba === a[0]) + '">' + a[1] + '</button>'; }).join('') + '</nav><div id="adm"></div>';
+      '<nav class="mod-tabs adm-tabs" role="tablist">' + [['turmas', 'Turmas'], ['modulos', 'Módulos e cronograma'], ['presencas', 'Presenças'], ['alunos', 'Alunos'], ['clinica', 'Clínica escola']].map(function (a) { return '<button role="tab" data-adm="' + a[0] + '" aria-selected="' + (ADM.aba === a[0]) + '">' + a[1] + '</button>'; }).join('') + '</nav><div id="adm"></div>';
     $$('[data-adm]', root).forEach(function (b) { b.onclick = function () { var k = b.getAttribute('data-adm'); if (k === 'clinica') { if (location.hash !== '#clinica') { location.hash = 'clinica'; return; } } else if (location.hash) history.pushState('', '', location.pathname + location.search); ADM.aba = k; painelCoord(); }; });
     ligarComuns();
     var box = $('#adm', root);
-    if (ADM.aba === 'turmas') admTurmas(box); else if (ADM.aba === 'modulos') admModulos(box); else if (ADM.aba === 'clinica') admClinica(box); else admAlunos(box);
+    if (ADM.aba === 'turmas') admTurmas(box); else if (ADM.aba === 'modulos') admModulos(box); else if (ADM.aba === 'clinica') admClinica(box); else if (ADM.aba === 'presencas') admPresencas(box); else admAlunos(box);
   }
   function selTurma() { return '<label class="inline">Turma <select id="sel-turma">' + TURMAS.map(function (t) { return '<option value="' + t.id + '"' + (t.id === ADM.turma ? ' selected' : '') + '>' + esc(t.nome) + '</option>'; }).join('') + '</select></label>'; }
   function ligarSelTurma() { var s = $('#sel-turma', root); if (s) s.onchange = function () { ADM.turma = s.value; painelCoord(); }; }
@@ -428,8 +554,8 @@
       box.innerHTML = '<div class="adm-bar">' + selTurma() + '</div>' + ms.map(function (m) {
         return '<details class="adm-mod"' + (ADM.aberto === m.id ? ' open' : '') + ' data-id="' + m.id + '"><summary><span class="mnum">' + String(m.numero).padStart(2, '0') + '</span><span class="mtit">' + esc(m.titulo) + '<small>' + m.encontros.length + ' encontros · ' + m.textos.length + ' textos · ' + (m.playlist ? 'playlist publicada' : 'sem playlist') + '</small></span></summary><div class="adm-body">' +
           '<form class="f-mod"><label>Título<input name="titulo" value="' + esc(m.titulo) + '"></label><label>Descrição<input name="descricao" value="' + esc(m.descricao || '') + '"></label><label>Link da playlist do YouTube <span class="muted">(não listada)</span><input name="playlist" value="' + esc(m.playlist || '') + '" placeholder="https://www.youtube.com/playlist?list=…"></label><button class="btn ghost" type="submit">Salvar módulo</button></form>' +
-          '<h4>Cronograma</h4><table class="tab crono-adm"><thead><tr><th>Data</th><th>Tema</th><th>Professor(a)</th><th>Formato</th><th>Leitura</th><th>Arquivos</th><th>Vídeo</th><th></th></tr></thead><tbody>' + m.encontros.map(function (e) { var n = textosDaAula(m, e.id).length; return '<tr' + (ehOnline(e) ? ' class="online"' : '') + '><td data-l="Data">' + dataBR(e.data).full + '</td><td data-l="Tema">' + esc(e.tema || '') + '</td><td data-l="Professor(a)">' + esc(e.professor || '') + '</td><td data-l="Formato">' + (ehOnline(e) ? SELO_ONLINE : '<span class="muted">Misto</span>') + '</td><td data-l="Leitura">' + esc(e.leitura || '') + '</td><td data-l="Arquivos">' + (n ? n + (n === 1 ? ' arquivo' : ' arquivos') : '<span class="muted">nenhum</span>') + '</td><td data-l="Vídeo">' + (videoId(e.video) ? '✓' : '<span class="muted">—</span>') + '</td><td class="acoes"><button class="linkish" data-edit="' + e.id + '">Editar</button> <button class="linkish del" data-enc="' + e.id + '">Remover</button></td></tr>'; }).join('') + '</tbody></table>' +
-          '<form class="f-enc row"><input type="date" name="data" required><input name="tema" placeholder="Tema do encontro" required><input name="professor" placeholder="Professor(a)"><select name="modalidade" aria-label="Formato do encontro"><option value="misto">Misto (presencial e online)</option><option value="online">Exclusivamente online</option></select><input name="leitura" placeholder="Leitura (opcional)"><input name="video" placeholder="Link do vídeo no YouTube (pode incluir depois)"><button class="btn ghost" type="submit">Adicionar encontro</button></form>' +
+          '<h4>Cronograma</h4><table class="tab crono-adm"><thead><tr><th>Data</th><th>Tema</th><th>Professor(a)</th><th>Formato</th><th>Leitura</th><th>Arquivos</th><th>Vídeo</th><th></th></tr></thead><tbody>' + m.encontros.map(function (e) { var n = textosDaAula(m, e.id).length; return '<tr' + (ehOnline(e) ? ' class="online"' : '') + '><td data-l="Data">' + dataBR(e.data).full + (horarioPadrao(e) ? '' : '<small class="muted"> · ' + horario(e) + '</small>') + '</td><td data-l="Tema">' + esc(e.tema || '') + '</td><td data-l="Professor(a)">' + esc(e.professor || '') + '</td><td data-l="Formato">' + (ehOnline(e) ? SELO_ONLINE : '<span class="muted">Misto</span>') + '</td><td data-l="Leitura">' + esc(e.leitura || '') + '</td><td data-l="Arquivos">' + (n ? n + (n === 1 ? ' arquivo' : ' arquivos') : '<span class="muted">nenhum</span>') + '</td><td data-l="Vídeo">' + (videoId(e.video) ? '✓' : '<span class="muted">—</span>') + '</td><td class="acoes"><button class="linkish" data-edit="' + e.id + '">Editar</button> <button class="linkish del" data-enc="' + e.id + '">Remover</button></td></tr>'; }).join('') + '</tbody></table>' +
+          '<form class="f-enc row"><input type="date" name="data" required><input name="tema" placeholder="Tema do encontro" required><input name="professor" placeholder="Professor(a)"><label class="hora" title="Início da aula (horário de Brasília)">Início<input type="time" name="hora_inicio" value="19:00" required></label><label class="hora" title="Fim da aula (horário de Brasília)">Fim<input type="time" name="hora_fim" value="22:00" required></label><select name="modalidade" aria-label="Formato do encontro"><option value="misto">Misto (presencial e online)</option><option value="online">Exclusivamente online</option></select><input name="leitura" placeholder="Leitura (opcional)"><input name="video" placeholder="Link do vídeo no YouTube (pode incluir depois)"><button class="btn ghost" type="submit">Adicionar encontro</button></form>' +
           '<h4>Arquivos por aula</h4><ul class="adm-textos">' + m.textos.map(function (t) { return '<li><span><small class="muted">' + esc(rotuloAula(m, t.encontro_id)) + '</small> ' + esc(t.titulo) + '</span><button class="linkish del" data-tex="' + t.id + '">Remover</button></li>'; }).join('') + '</ul>' +
           '<form class="f-tex row"><select name="encontro_id" aria-label="Aula">' + m.encontros.map(function (e) { return '<option value="' + e.id + '">' + esc(rotuloAula(m, e.id)) + '</option>'; }).join('') + '<option value="">Geral do módulo</option></select><input name="titulo" placeholder="Título do arquivo" required><input type="file" name="arquivo" accept="application/pdf"><button class="btn ghost" type="submit">Adicionar arquivo</button></form>' +
           '<p class="out"></p></div></details>';
@@ -440,8 +566,8 @@
         d.addEventListener('toggle', function () { if (d.open) ADM.aberto = id; });
         $('.f-mod', d).onsubmit = function (ev) { ev.preventDefault(); var v = Object.fromEntries(new FormData(ev.target)); API.salvarModulo({ id: id, titulo: v.titulo, descricao: v.descricao, playlist: v.playlist.trim() }).then(recarregar, falha); };
         var fe = $('.f-enc', d);
-        $$('[data-edit]', d).forEach(function (b) { b.onclick = function () { var e = ms.filter(function (x) { return x.id === id; })[0].encontros.filter(function (x) { return x.id === b.getAttribute('data-edit'); })[0]; ['data', 'tema', 'professor', 'leitura', 'video'].forEach(function (k) { fe[k].value = e[k] || ''; }); fe.modalidade.value = ehOnline(e) ? 'online' : 'misto'; fe.setAttribute('data-eid', e.id); $('button[type=submit]', fe).textContent = 'Salvar alterações'; fe.scrollIntoView({ block: 'center', behavior: 'smooth' }); fe.tema.focus(); }; });
-        fe.onsubmit = function (ev) { ev.preventDefault(); var v = Object.fromEntries(new FormData(ev.target)), v2 = v.video.trim(); if (v2 && !videoId(v2)) { out.textContent = 'O link do vídeo não parece ser do YouTube.'; return; } API.salvarEncontro({ id: fe.getAttribute('data-eid') || undefined, modulo_id: id, data: v.data, tema: v.tema, professor: v.professor.trim(), modalidade: v.modalidade, leitura: v.leitura, video: v2 }).then(recarregar, falha); };
+        $$('[data-edit]', d).forEach(function (b) { b.onclick = function () { var e = ms.filter(function (x) { return x.id === id; })[0].encontros.filter(function (x) { return x.id === b.getAttribute('data-edit'); })[0]; ['data', 'tema', 'professor', 'leitura', 'video'].forEach(function (k) { fe[k].value = e[k] || ''; }); fe.modalidade.value = ehOnline(e) ? 'online' : 'misto'; fe.hora_inicio.value = hIni(e); fe.hora_fim.value = hFim(e); fe.setAttribute('data-eid', e.id); $('button[type=submit]', fe).textContent = 'Salvar alterações'; fe.scrollIntoView({ block: 'center', behavior: 'smooth' }); fe.tema.focus(); }; });
+        fe.onsubmit = function (ev) { ev.preventDefault(); var v = Object.fromEntries(new FormData(ev.target)), v2 = v.video.trim(); if (v2 && !videoId(v2)) { out.textContent = 'O link do vídeo não parece ser do YouTube.'; return; } if (!v.hora_inicio || !v.hora_fim || v.hora_fim <= v.hora_inicio) { out.textContent = 'Confira o horário: o fim da aula precisa ser depois do início.'; return; } API.salvarEncontro({ id: fe.getAttribute('data-eid') || undefined, modulo_id: id, data: v.data, tema: v.tema, professor: v.professor.trim(), modalidade: v.modalidade, hora_inicio: v.hora_inicio, hora_fim: v.hora_fim, leitura: v.leitura, video: v2 }).then(recarregar, falha); };
         $('.f-tex', d).onsubmit = function (ev) { ev.preventDefault(); var f = ev.target, arq = f.arquivo.files[0]; API.salvarTexto({ modulo_id: id, encontro_id: f.encontro_id.value || null, titulo: f.titulo.value }, arq, ADM.turma).then(recarregar, falha); };
         $$('[data-enc]', d).forEach(function (b) { b.onclick = function () { confirma(b, function () { API.apagarEncontro(b.getAttribute('data-enc')).then(recarregar, falha); }); }; });
         $$('[data-tex]', d).forEach(function (b) { b.onclick = function () { confirma(b, function () { API.apagarTexto(b.getAttribute('data-tex')).then(recarregar, falha); }); }; });
@@ -461,6 +587,82 @@
       $$('[data-clinica]', box).forEach(function (c) { c.onchange = function () { API.salvarPerfil(c.getAttribute('data-clinica'), { clinica: c.checked }).then(function () { toast(c.checked ? 'Aluno marcado na clínica escola.' : 'Aluno retirado da clínica escola. Os registros dele continuam guardados.'); admAlunos(box); }); }; });
       $$('[data-ativo]', box).forEach(function (c) { c.onchange = function () { API.salvarPerfil(c.getAttribute('data-ativo'), { ativo: c.checked }).then(function () { admAlunos(box); }); }; });
     }).catch(erroGeral);
+  }
+
+  /* presenças na coordenação: por turma, módulo, aula e aluno */
+  function admPresencas(box, silencioso) {
+    if (!silencioso) box.innerHTML = '<p class="carregando">Carregando…</p>';
+    var ag = agoraBR(), hoje = ag.data;
+    Promise.all([API.modulos(ADM.turma), API.alunos()]).then(function (r) {
+      var ms = r[0];
+      if (!ms.some(function (m) { return m.id === ADM.presMod; })) {
+        var comAulas = ms.filter(function (m) { return m.encontros.length; });
+        var em = ms.filter(function (m) { return situacao(m, hoje) === 'andamento'; })[0] || comAulas.filter(function (m) { return m.encontros[0].data <= hoje; }).pop() || comAulas[0] || ms[0];
+        ADM.presMod = em && em.id; ADM.presAula = null;
+      }
+      var m = ms.filter(function (x) { return x.id === ADM.presMod; })[0];
+      var aulas = m ? m.encontros.filter(function (e) { return !ehFeriado(e); }) : [];
+      return API.presencasDe(aulas.map(function (e) { return e.id; })).then(function (ps) { desenhaPresencas(box, ms, m, aulas, r[1], ps, ag); });
+    }).catch(function (e) { box.innerHTML = '<div class="adm-bar">' + selTurma() + '</div><p class="form-msg erro">Não foi possível carregar as presenças. ' + esc(e && e.message || '') + '</p><p class="muted">Se for a primeira vez, confira se o arquivo <code>supabase/ajuste-presenca.sql</code> já foi rodado no Supabase.</p>'; ligarSelTurma(); });
+  }
+  function desenhaPresencas(box, ms, m, aulas, todos, ps, ag) {
+    var P = {}; ps.forEach(function (p) { P[p.encontro_id + '|' + p.aluno_id] = p; });
+    var temPres = {}; ps.forEach(function (p) { temPres[p.aluno_id] = true; });
+    var alunos = todos.filter(function (a) { return a.turma_id === ADM.turma && (a.ativo || temPres[a.id]); }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt'); });
+    var num = {}; if (m) m.encontros.forEach(function (e, i) { num[e.id] = i + 1; });
+    var dadas = aulas.filter(function (e) { var st = estadoAula(e, ag); return st === 'encerrada' || st === 'aberta'; });
+    var dadasIds = {}; dadas.forEach(function (e) { dadasIds[e.id] = true; });
+    var freqAluno = function (a) { var n = dadas.filter(function (e) { return P[e.id + '|' + a.id]; }).length; return { n: n, d: dadas.length }; };
+    var totPres = 0; alunos.forEach(function (a) { totPres += freqAluno(a).n; });
+    var ddmm = function (iso) { return dataBR(iso).full.slice(0, 5); };
+    var cel = function (e, a) {
+      var st = estadoAula(e, ag), p = P[e.id + '|' + a.id], nome = esc(a.nome) + ' · ' + ddmm(e.data);
+      if (!dadasIds[e.id] && !p) return '<td class="pm-c pm-fut" aria-label="' + nome + ': aula ainda não aconteceu"></td>';
+      var tit = p ? (porCoord(p) ? 'presença lançada pela coordenação' : 'presente, marcou às ' + horaMarcada(p)) + '. Clique para retirar.' : 'sem presença. Clique para lançar a presença.';
+      return '<td class="pm-c"><button type="button" class="pm-cel ' + (p ? (porCoord(p) ? 'ok manual' : 'ok') : 'falta') + (st === 'aberta' ? ' agora' : '') + '" data-cel="' + e.id + '|' + a.id + '" title="' + nome + ': ' + tit + '" aria-label="' + nome + ': ' + tit + '">' + (p ? '✓' : '·') + '</button></td>';
+    };
+    var det = '';
+    var ea = aulas.filter(function (e) { return e.id === ADM.presAula; })[0];
+    if (ea) {
+      var pres = alunos.filter(function (a) { return P[ea.id + '|' + a.id]; }), aus = alunos.filter(function (a) { return !P[ea.id + '|' + a.id]; }), st = estadoAula(ea, ag);
+      det = '<section class="pm-det"><button type="button" class="linkish pm-fechar no-print" data-aula="' + ea.id + '">Fechar</button><p class="eyebrow">Encontro ' + num[ea.id] + ' · ' + diaSemana(ea.data) + ', ' + dataBR(ea.data).full + ' · ' + horario(ea) + '</p><h3>' + esc(ea.tema || 'Encontro') + '</h3>' + (ea.professor ? '<p class="muted">Professor(a): ' + esc(ea.professor) + '</p>' : '') +
+        (st === 'futura' || st === 'antes' ? '<p class="muted">Esta aula ainda não começou. A marcação abre ' + (st === 'antes' ? 'hoje' : 'no dia') + ' às ' + hTxt(hIni(ea)) + '.</p>' :
+        '<div class="pm-listas"><div><p class="pm-lt">Presentes <b>' + pres.length + '</b></p><ul>' + (pres.map(function (a) { var p = P[ea.id + '|' + a.id]; return '<li>' + esc(a.nome) + ' <span class="muted">' + (porCoord(p) ? 'lançada pela coordenação' : 'às ' + horaMarcada(p)) + '</span></li>'; }).join('') || '<li class="muted">Ninguém marcou presença.</li>') + '</ul></div>' +
+        '<div><p class="pm-lt">Sem presença <b>' + aus.length + '</b></p><ul>' + (aus.map(function (a) { return '<li>' + esc(a.nome) + '</li>'; }).join('') || '<li class="muted">Todos marcaram presença.</li>') + '</ul></div></div>') + '</section>';
+    }
+    box.innerHTML = '<div class="adm-bar no-print">' + selTurma() + '<label class="inline">Módulo <select id="pres-mod">' + ms.map(function (x) { return '<option value="' + x.id + '"' + (m && x.id === m.id ? ' selected' : '') + '>' + x.numero + '. ' + esc(x.titulo) + '</option>'; }).join('') + '</select></label>' +
+      (aulas.length && alunos.length ? '<span class="pm-acoes"><button type="button" class="btn ghost" data-acao="csv">Baixar planilha</button><button type="button" class="btn ghost" data-acao="imprimir">Imprimir</button></span>' : '') + '</div>' +
+      '<p class="muted cl-intro no-print">Cada aluno marca a própria presença na área do aluno, no dia da aula e só durante o horário dela (horário de Brasília). Aqui você acompanha por aula e por aluno. Para lançar ou retirar uma presença (por exemplo, de quem esqueceu de marcar), clique na célula. Clique na data para ver a lista da aula.</p>' +
+      '<div class="pm-cab"><h2>' + esc(nomeTurma(ADM.turma)) + (m ? ' · Módulo ' + m.numero : '') + '</h2>' + (m ? '<p class="muted">' + esc(m.titulo) + '</p>' : '') +
+      (aulas.length ? '<p class="pm-resumo"><span><b>' + dadas.length + '</b> de ' + aulas.length + ' aulas realizadas</span><span><b>' + alunos.filter(function (a) { return a.ativo; }).length + '</b> alunos ativos</span><span>Frequência média <b>' + pct(totPres, dadas.length * alunos.length) + '</b></span></p>' : '') + '</div>' +
+      (!aulas.length ? '<p class="muted">O cronograma deste módulo ainda não tem aulas cadastradas.</p>' : !alunos.length ? '<p class="muted">Nenhum aluno cadastrado nesta turma.</p>' :
+      '<div class="pm-wrap"><table class="tab pres-mat"><thead><tr><th class="pm-nome">Aluno</th>' + aulas.map(function (e) { var st = estadoAula(e, ag); return '<th class="pm-h' + (st === 'aberta' ? ' agora' : '') + (e.id === ADM.presAula ? ' sel' : '') + (ehOnline(e) ? ' online' : '') + '"><button type="button" data-aula="' + e.id + '" title="' + esc('Encontro ' + num[e.id] + ': ' + (e.tema || '')) + '"><b>' + ddmm(e.data) + '</b><small>' + (st === 'aberta' ? 'agora' : 'aula ' + num[e.id]) + '</small></button></th>'; }).join('') + '<th class="pm-freq">Frequência</th></tr></thead><tbody>' +
+        alunos.map(function (a) { var f = freqAluno(a); return '<tr' + (a.ativo ? '' : ' class="inativo"') + '><th class="pm-nome" scope="row">' + esc(a.nome) + (a.ativo ? '' : ' <span class="selo-fora">suspenso</span>') + '</th>' + aulas.map(function (e) { return cel(e, a); }).join('') + '<td class="pm-freq"><b>' + pct(f.n, f.d) + '</b><small>' + f.n + '/' + f.d + '</small></td></tr>'; }).join('') +
+        '</tbody><tfoot><tr><th class="pm-nome" scope="row">Presentes</th>' + aulas.map(function (e) { var n = alunos.filter(function (a) { return P[e.id + '|' + a.id]; }).length; return '<td class="pm-c">' + (dadasIds[e.id] || n ? n : '') + '</td>'; }).join('') + '<td class="pm-freq"></td></tr></tfoot></table></div>' +
+      '<p class="pm-leg"><span class="pm-cel ok">✓</span> marcou presença <span class="pm-cel ok manual">✓</span> lançada pela coordenação <span class="pm-cel falta">·</span> sem presença</p>') + det;
+    ligarSelTurma();
+    var wrap = $('.pm-wrap', box); if (wrap && ADM.presScroll) wrap.scrollLeft = ADM.presScroll;
+    var redesenha = function () { ADM.presScroll = wrap ? wrap.scrollLeft : 0; admPresencas(box, true); };
+    $('#pres-mod', box).onchange = function () { ADM.presMod = this.value; ADM.presAula = null; ADM.presScroll = 0; admPresencas(box); };
+    $$('[data-aula]', box).forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-aula'); ADM.presAula = ADM.presAula === id ? null : id; redesenha(); }; });
+    $$('[data-cel]', box).forEach(function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-cel').split('|'), feito = function () { redesenha(); }, falha = function (e) { toast(e.message || 'Não foi possível salvar.'); };
+        if (P[k[0] + '|' + k[1]]) confirma(b, function () { API.apagarPresenca(k[0], k[1]).then(function () { toast('Presença retirada.'); feito(); }, falha); });
+        else { b.disabled = true; API.lancarPresenca(k[0], k[1]).then(function () { toast('Presença lançada.'); feito(); }, falha); }
+      };
+    });
+    var imp = $('[data-acao=imprimir]', box); if (imp) imp.onclick = function () { window.print(); };
+    var csv = $('[data-acao=csv]', box);
+    if (csv) csv.onclick = function () {
+      var q = function (v) { v = String(v == null ? '' : v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      var linhas = [['Aluno', 'E-mail'].concat(aulas.map(function (e) { return dataBR(e.data).full; })).concat(['Presenças', 'Aulas realizadas', 'Frequência'])];
+      alunos.forEach(function (a) { var f = freqAluno(a); linhas.push([a.nome, a.email].concat(aulas.map(function (e) { var p = P[e.id + '|' + a.id]; return p ? (porCoord(p) ? 'P (coord.)' : 'P') : dadasIds[e.id] ? 'F' : ''; })).concat([f.n, f.d, pct(f.n, f.d)])); });
+      var blob = new Blob(['﻿' + linhas.map(function (l) { return l.map(q).join(';'); }).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = ('presencas-' + nomeTurma(ADM.turma) + '-modulo-' + (m ? m.numero : '')).toLowerCase().normalize('NFD').replace(/[^\w-]+/g, '-') + '.csv';
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    };
   }
 
   /* clínica escola na coordenação: casos por aluno (só leitura) e relatório */
