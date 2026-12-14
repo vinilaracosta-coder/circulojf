@@ -297,3 +297,68 @@ textarea:focus{outline:0;border-color:var(--accent);background:#fff;box-shadow:0
  .rel-caso{break-inside:avoid-page}
 }
 .rel-sem{font-size:13px;margin:4px 0}
+/* coordenação: casos por aluno (só leitura) */
+.cl-subnav{display:inline-flex;flex-wrap:wrap;gap:4px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;margin:0 0 22px}
+.cl-subnav a{padding:7px 16px;border-radius:999px;font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;transition:background-color .2s,color .2s}
+.cl-subnav a:hover{color:var(--ink)}
+.cl-subnav a[aria-current]{background:var(--accent);color:#F1ECE4}
+.cl-intro{max-width:760px}
+.cl-alunos{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.cl-cab{margin:4px 0 22px}
+.cl-cab h2{margin:0 0 4px}
+.cl-cab p{margin:0}
+.selo-fora{display:inline-block;font:600 11px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px;vertical-align:middle}
+.sessoes-acoes{font-size:14px;margin:16px 0 8px;color:var(--muted)}
+.sessao-coord{border:1px solid var(--line);border-radius:8px;margin:10px 0;background:#FBF9F5;break-inside:avoid}
+.sessao-coord summary{display:flex;gap:12px;align-items:baseline;padding:10px 14px;cursor:pointer;font-size:15px;list-style:none}
+.sessao-coord summary::-webkit-details-marker{display:none}
+.sessao-coord summary::before{content:"›";flex:none;color:var(--accent);font-weight:700;transition:transform .2s;display:inline-block}
+.sessao-coord[open] summary::before{transform:rotate(90deg)}
+.sessao-coord summary b{flex:none;color:var(--accent)}
+.sessao-coord summary span{min-width:0}
+.sessao-coord>:not(summary){margin-left:14px;margin-right:14px}
+.sessao-coord>:last-child{padding-bottom:12px}
+/* responsivo (revisão de 14/12/2026) */
+.rel-campos>*,.duas>*,.caso-dados>*{min-width:0}
+input[type=date]{min-width:0}
+@media (max-width:900px){
+ .crono-adm thead{display:none}
+ .crono-adm,.crono-adm tbody,.crono-adm tr,.crono-adm td{display:block;width:auto}
+ .crono-adm tr{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px 12px;margin-bottom:10px}
+ .crono-adm td{border:0;padding:3px 0;display:flex;gap:10px}
+ .crono-adm td::before{content:attr(data-l);flex:none;width:92px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+ .crono-adm td.acoes{justify-content:flex-end;gap:16px;padding-top:8px}
+ .crono-adm td.acoes::before{display:none}
+ .crono-adm tr.online{background:#FDF4EC;border-color:#EFC7AA;border-left:4px solid #C2571F}.crono-adm tr.online td{background:none}
+}
+@media (max-width:760px){
+ .tab-wrap{overflow:visible}
+ .tab.alunos{background:none;border:0}
+ .tab.alunos thead{display:none}
+ .tab.alunos,.tab.alunos tbody,.tab.alunos tr,.tab.alunos td{display:block;width:auto}
+ .tab.alunos tr{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+ .tab.alunos td{border:0;padding:3px 0}
+ .tab.alunos td.al-nome{font-weight:600;font-size:15px}
+ .tab.alunos td.al-email{color:var(--muted);overflow-wrap:anywhere;padding-bottom:8px}
+ .tab.alunos td[data-l]{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:8px 0 4px}
+ .tab.alunos td[data-l]::before{content:attr(data-l);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+ .tab.alunos select{max-width:60%}
+}
+@media (max-width:640px){
+ .area-top{margin-bottom:24px;padding-bottom:18px}
+ .area-acoes .btn{padding:9px 14px;font-size:14px}
+ .adm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;overflow:visible}
+ .adm-tabs button{white-space:normal;text-align:left;padding:12px 4px 10px}
+ .cl-subnav{display:flex;border-radius:10px}
+ .cl-subnav a{flex:1;text-align:center;border-radius:8px;padding:8px 10px}
+ .cl-alunos{grid-template-columns:1fr}
+ .rel-campos{grid-template-columns:1fr}
+ .rel-acoes .btn{width:100%}
+ .tcards{grid-template-columns:1fr}
+ .caso-dados .btn{grid-column:1/-1}
+ .sessao-coord>:not(summary){margin-left:10px;margin-right:10px}
+ .sessao-coord summary{padding:10px}
+}
+@media print{.sessao-coord{background:none;border:1px solid #ddd}.sessao-coord summary::before{display:none}}
+.caso-grid>*,.cl-grid>*{min-width:0}.cal-dias .dia{min-width:0}
+@media (max-width:400px){.crono-adm td::before{width:80px}.crono-adm td .selo-online{white-space:normal}.cal{padding:12px 8px 8px}.cal-sem,.cal-dias{gap:2px}}
